@@ -16,8 +16,8 @@ export default function About() {
     <div className="max-w-4xl mx-auto px-4 py-10 space-y-6">
       <SectionCard title="关于本站">
         <p className="text-sm text-text-secondary leading-relaxed">
-          <strong className="text-text-primary">Power Widget</strong> 是一组面向 LED 驱动与锂电池应用的
-          在线工程计算器。定位是「方案阶段的快速定量工具」：给出结果的同时，把
+          <strong className="text-text-primary">Power Widget</strong> 是一组面向电源、照明与光学工程的
+          在线工具集。定位是「方案阶段的快速定量工具」：给出结果的同时，把
           <strong className="text-text-primary">公式、假设、边界条件与失效场景</strong>一并写清，
           使结果可以被手工复核，而不是一个不可追溯的数字。
         </p>
@@ -142,7 +142,7 @@ export default function About() {
         <p className="text-xs leading-relaxed text-text-secondary">
           本站所有计算结果均为工程近似值，仅供学习、研究与方案评估参考，
           <strong className="text-text-primary">不构成设计保证</strong>。
-          实际产品设计须结合器件数据手册、电芯规格书、实测波形与安规要求综合判定。
+          实际产品设计须结合器件数据手册、电芯规格书、IES 光度文件、实测波形与安规要求综合判定。
           作者不对因直接采用本站估算结果而产生的任何设计风险或损失承担责任。
         </p>
       </div>

@@ -25,7 +25,7 @@ const principles = [
   {
     icon: Cpu,
     title: '纯本地计算',
-    desc: '全部运算在浏览器内完成，输入数据不上传、不留存，可离线使用。',
+    desc: '所有计算工具都在浏览器内完成，计算输入不上传、不留存，可离线使用。',
   },
   {
     icon: FunctionSquare,
@@ -52,16 +52,16 @@ export default function Home() {
         <div className="max-w-3xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-dark/40 border border-primary-light/30 text-primary-light text-xs font-medium mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-primary-light animate-pulse" />
-            电源与照明工程计算器
+            电源 · 照明 · 光学工程工具集
           </div>
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight leading-tight mb-5">
-            把常用的<span className="text-gradient">工程估算</span>
+            把常用的<span className="text-gradient">工程计算</span>
             <br />
-            收进一个干净的计算器
+            收进一个干净的工具集
           </h1>
           <p className="text-text-secondary text-base leading-relaxed mb-8 max-w-2xl">
-            面向 LED 驱动与锂电池应用的在线工具集。每一项都给出公式、假设与边界条件，
-            结果可手工复核 —— 用于方案阶段快速定量，而不是替代实测。
+            面向电源、照明与光学工程的在线工具集：切相调压、电池续航、色容差、光谱提取与 UGR 眩光均可在此完成。
+            计算类工具给出公式、假设与边界条件，结果可手工复核 —— 用于方案阶段快速定量，而不是替代实测。
           </p>
           <div className="flex flex-wrap gap-3">
             <Link
@@ -84,7 +84,7 @@ export default function Home() {
       <section className="py-14">
         <div className="flex items-baseline justify-between mb-7">
           <h2 className="section-title !text-lg">计算工具</h2>
-          <span className="text-xs text-text-muted">共 {tools.length} 项 · 持续补充</span>
+          <span className="text-xs text-text-muted">共 {tools.length} 项 · 另有 3 款独立工具</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {tools.map((t) => {
@@ -214,7 +214,7 @@ export default function Home() {
         <div className="card-surface border-l-2 border-l-accent p-5 flex flex-col sm:flex-row sm:items-center gap-4 justify-between">
           <p className="text-xs text-text-secondary leading-relaxed">
             <strong className="text-accent">使用提示：</strong>
-            工程估算用于缩小方案范围。最终选型请以电芯规格书、器件数据手册与实测波形为准。
+            工程计算与数据提取用于缩小方案范围。最终选型请以电芯规格书、器件数据手册、IES 光度文件与实测结果为准。
             本站不承担因直接采用估算值而产生的设计风险。
           </p>
           <Link
