@@ -1,13 +1,23 @@
 import { useState } from 'react'
 import ThemeSwitcher from './ThemeSwitcher'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House } from 'lucide-react'
+import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine } from 'lucide-react'
 import BrandMark from './BrandMark'
+import { toolHref } from '../lib/toolLinks'
 
-const navLinks = [
+type NavItem = {
+  path?: string
+  href?: string
+  label: string
+  icon: typeof LayoutGrid
+}
+
+const navLinks: NavItem[] = [
   { path: '/', label: '首页', icon: LayoutGrid },
   { path: '/phase', label: '切相调压', icon: Waves },
   { path: '/battery', label: '电池估算', icon: BatteryCharging },
+  { href: toolHref('color-tolerance.html'), label: '色容差', icon: Palette },
+  { href: toolHref('spectrum-extract.html'), label: '光谱提取', icon: ScanLine },
   { path: '/feedback', label: '留言', icon: MessageSquare },
   { path: '/about', label: '关于', icon: Info },
 ]
@@ -35,18 +45,30 @@ export default function Header() {
 
         <nav className="hidden md:flex items-center gap-1">
           {navLinks.map((link) => {
-            const isActive = location.pathname === link.path
+            const isActive = !!link.path && location.pathname === link.path
             const Icon = link.icon
+            const cls = `flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+              isActive
+                ? 'text-primary-light bg-primary-dark/30'
+                : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
+            }`
+            if (link.href) {
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cls}
+                  title={`${link.label}（新窗口打开）`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="hidden lg:inline">{link.label}</span>
+                </a>
+              )
+            }
             return (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
-                  isActive
-                    ? 'text-primary-light bg-primary-dark/30'
-                    : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
-                }`}
-              >
+              <Link key={link.path} to={link.path || '/'} className={cls}>
                 <Icon className="w-4 h-4" />
                 <span className="hidden lg:inline">{link.label}</span>
               </Link>
@@ -79,18 +101,34 @@ export default function Header() {
         <div className="md:hidden bg-surface border-b border-border">
           <div className="px-4 py-3 space-y-1">
             {navLinks.map((link) => {
-              const isActive = location.pathname === link.path
+              const isActive = !!link.path && location.pathname === link.path
               const Icon = link.icon
+              const cls = `flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all ${
+                isActive
+                  ? 'text-primary-light bg-primary-dark/30'
+                  : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
+              }`
+              if (link.href) {
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileOpen(false)}
+                    className={cls}
+                  >
+                    <Icon className="w-5 h-5" />
+                    {link.label} ↗
+                  </a>
+                )
+              }
               return (
                 <Link
                   key={link.path}
-                  to={link.path}
+                  to={link.path || '/'}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all ${
-                    isActive
-                      ? 'text-primary-light bg-primary-dark/30'
-                      : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
-                  }`}
+                  className={cls}
                 >
                   <Icon className="w-5 h-5" />
                   {link.label}
