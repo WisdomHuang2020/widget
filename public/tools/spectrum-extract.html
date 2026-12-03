@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="离线光谱数据提取工具：从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV。">
+<title>光谱数据提取工具 Ver1.1 · Spectrum Digitizer</title>
+<style>
+  :root{
+    --bg:#0f1419; --bg-alt:#1a222c; --panel:#171e26; --panel2:#1d2630; --panel3:#233040;
+    --line:#2a3644; --text:#E8E8E8; --muted:#8496a9;
+    --blue:#00B0F0; --green:#3fb950; --orange:#ED7D31; --accent:#0891b2; --accent2:#2563eb;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Segoe UI','Microsoft YaHei','Arial',sans-serif; background:var(--bg); color:var(--text); font-size:14px; padding:20px;}
+  /* 居中容器，窄屏自适应 */
+  .paper{position:relative; background:var(--panel); box-sizing:border-box; width:100%; max-width:1262px; margin:0 auto; padding:30px; border-radius:12px; border:1px solid var(--line); box-shadow:0 8px 28px rgba(0,0,0,.45); overflow:hidden;}
+  .paper::before{content:""; position:absolute; top:0; left:0; right:0; height:15px; background:linear-gradient(135deg,#0891b2 0%,#2563eb 100%);}
+  .site-header{display:flex; align-items:center; justify-content:space-between; gap:20px; flex-wrap:wrap; padding:14px 22px; border-radius:12px; background:linear-gradient(90deg,#0e3358 0%,#113e69 45%,#0d2c4c 100%); margin-bottom:20px;}
+  .site-brand{display:flex; align-items:center; gap:16px; min-width:0;}
+  .site-icon{flex:0 0 auto; width:46px; height:46px; display:flex; align-items:center; justify-content:center; border-radius:10px; background:linear-gradient(135deg,#7c5cf5,#6a48ef); color:#fff; font-size:26px; font-weight:700; box-shadow:0 2px 10px rgba(114,82,244,.45);}
+  .site-titles h1{margin:0; font-size:24px; line-height:1.25; letter-spacing:.5px; color:#E8E8E8;}
+  .site-titles h1 span{color:#FFD24A;}
+  .header-info{color:var(--muted); font-size:13px; margin-top:4px; text-align:left;}
+  .site-badge{flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:7px 14px; border-radius:999px; background:rgba(4,12,22,.45); border:1px solid rgba(232,232,232,.14); color:#E8E8E8; font-size:13px; white-space:nowrap;}
+  .site-badge-dot{width:8px; height:8px; border-radius:50%; background:#35E08C; box-shadow:0 0 6px rgba(53,224,140,.9);}
+  #layout{display:flex; gap:16px; padding:0; align-items:flex-start;}
+  /* ---------- 左侧控制面板 ---------- */
+  #panel{width:340px; flex:0 0 340px; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; max-height:calc(100vh - 90px); overflow-y:auto;}
+  .step{margin-bottom:16px; padding-bottom:14px; border-bottom:1px dashed var(--line);}
+  .step:last-child{border-bottom:none;}
+  .step h2{font-size:14px; margin-bottom:8px; display:flex; align-items:center; gap:8px;}
+  .step h2 .no{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:12px; flex:0 0 20px;}
+  .row{display:flex; align-items:center; gap:6px; margin:6px 0; flex-wrap:wrap;}
+  .row label{color:var(--muted); font-size:12.5px;}
+  button{background:var(--panel2); border:1px solid var(--line); border-radius:6px; padding:5px 10px; cursor:pointer; font-size:12.5px; color:var(--text);}
+  button:hover{border-color:var(--blue); color:#4DD0FF;}
+  button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); border-color:transparent; color:#fff; font-weight:600;}
+  button.primary:hover{filter:brightness(1.15); color:#fff;}
+  button.armed{background:var(--orange); border-color:var(--orange); color:#fff;}
+  button:disabled{opacity:.45; cursor:not-allowed;}
+  input[type=number]{width:70px; padding:4px 6px; border:1px solid var(--line); border-radius:5px; font-size:12.5px; background:var(--panel2); color:var(--text);}
+  input[type=range]{flex:1; accent-color:var(--blue);}
+  select{padding:4px 6px; border:1px solid var(--line); border-radius:5px; font-size:12.5px; background:var(--panel2); color:var(--text);}
+  .calrow{display:grid; grid-template-columns:auto 1fr auto; gap:6px; align-items:center; margin:5px 0; font-size:12.5px;}
+  .calrow .st{color:var(--muted); font-size:11.5px; text-align:right; min-width:70px;}
+  .calrow .st.ok{color:var(--green);}
+  .swatch{width:22px; height:22px; border-radius:5px; border:1px solid var(--line); background:repeating-conic-gradient(#2a3644 0 25%,#171e26 0 50%) 0 0/10px 10px;}
+  .hint{font-size:11.5px; color:var(--muted); line-height:1.5; margin-top:4px;}
+  #toast{position:fixed; left:50%; top:60px; transform:translateX(-50%); background:var(--panel3); border:1px solid var(--line); color:var(--text); padding:8px 18px; border-radius:20px; font-size:13px; opacity:0; pointer-events:none; transition:opacity .25s; z-index:99;}
+  #toast.show{opacity:.97;}
+  /* ---------- 右侧画布 ---------- */
+  #stage{flex:1; min-width:0; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px;}
+  #canvasWrap{position:relative; height:56vh; min-height:380px; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:
+    linear-gradient(45deg,#141a21 25%,transparent 25%,transparent 75%,#141a21 75%) 0 0/20px 20px,
+    linear-gradient(45deg,#141a21 25%,transparent 25%,transparent 75%,#141a21 75%) 10px 10px/20px 20px, #10151b;}
+  #imgCanvas{position:absolute; inset:0; width:100%; height:100%; cursor:crosshair; touch-action:none;}
+  #dropTip{position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:rgba(0,176,240,.08); color:var(--blue); font-size:16px; font-weight:600; pointer-events:none;}
+  #eraseCursor{position:absolute; border:1.5px solid var(--orange); border-radius:50%; background:rgba(237,125,49,.18); pointer-events:none; display:none; transform:translate(-50%,-50%);}
+  #stage .tip{font-size:11.5px; color:var(--muted); margin-top:6px;}
+  #stage .tip button{padding:2px 8px;}
+  /* ---------- 结果区 ---------- */
+  #result{margin:16px 0 0; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px;}
+  #result h2{font-size:15px; margin-bottom:8px;}
+  #resSummary{font-size:12.5px; color:var(--muted); margin-bottom:8px;}
+  #chartWrap{position:relative; border:1px solid var(--line); border-radius:8px; background:#10151b;}
+  #chart{display:block; width:100%; height:430px;}
+  #chartTip{position:absolute; right:10px; top:8px; background:rgba(35,48,64,.92); color:#E8E8E8; font-size:12px; padding:3px 10px; border-radius:12px; display:none; pointer-events:none; border:1px solid var(--line);}
+  #resActions{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; align-items:center;}
+  #resActions .hint{margin:0;}
+  /* 窄屏：控制面板与画布上下排列，避免 340px 侧栏挤压画布 */
+  @media (max-width:980px){
+    #layout{flex-direction:column;}
+    #panel{width:100%; flex:0 0 auto; max-height:none;}
+    #stage{width:100%;}
+  }
+</style>
+</head>
+<body>
+<div class="paper">
+  <div class="site-header">
+    <div class="site-brand">
+      <div class="site-icon" aria-hidden="true">∿</div>
+      <div class="site-titles">
+        <h1>光谱数据 <span>提取工具</span></h1>
+        <div class="header-info">Version: 1.1 &nbsp;·&nbsp; 完全离线 &nbsp;·&nbsp; 无需联网</div>
+      </div>
+    </div>
+    <div class="site-badge"><span class="site-badge-dot"></span>离线可用 · 无需联网</div>
+  </div>
+
+  <div id="layout">
+  <aside id="panel">
+    <!-- 步骤 1 -->
+    <div class="step">
+      <h2><span class="no">1</span>载入图片</h2>
+      <div class="row">
+        <button id="btnFile" class="primary">选择图片文件</button>
+        <input type="file" id="fileInput" accept="image/*" style="display:none">
+      </div>
+      <div class="hint">支持点击选择、直接拖拽图片到右侧画布、或 Ctrl+V 粘贴截图。滚轮缩放，按住鼠标拖动平移。</div>
+    </div>
+
+    <!-- 步骤 2 -->
+    <div class="step">
+      <h2><span class="no">2</span>坐标轴定标（各点 2 个）</h2>
+      <div class="calrow">
+        <button data-tool="x1">标定 X1</button>
+        <input type="number" id="x1val" value="380" step="any"> nm
+        <span class="st" id="x1st">未设置</span>
+      </div>
+      <div class="calrow">
+        <button data-tool="x2">标定 X2</button>
+        <input type="number" id="x2val" value="1000" step="any"> nm
+        <span class="st" id="x2st">未设置</span>
+      </div>
+      <div class="calrow">
+        <button data-tool="y1">标定 Y1</button>
+        <input type="number" id="y1val" value="0" step="any">
+        <span class="st" id="y1st">未设置</span>
+      </div>
+      <div class="calrow">
+        <button data-tool="y2">标定 Y2</button>
+        <input type="number" id="y2val" value="1.2" step="any">
+        <span class="st" id="y2st">未设置</span>
+      </div>
+      <div class="row">
+        <label><input type="checkbox" id="cbSnap" checked> 点击时吸附到最近的深色轴线/刻度线</label>
+      </div>
+      <div class="row">
+        <button id="btnAutoCal" class="primary" style="flex:1">⭐ 自动识别坐标轴与刻度</button>
+      </div>
+      <div class="row">
+        <button id="btnAxis">仅检测轴线(参考线)</button>
+      </div>
+      <div class="hint" id="autoCalInfo">一键定标：自动找横/纵轴线和刻度数字（内置多字体数字模板匹配，纯离线），按线性拟合填入 4 个定标点。<b>识别后请核对各输入框数值</b>，个别识别错可手动改。刻度数字小于 11px、或数字被压得很糊时可能识别不足，此时按提示手动 4 点标定即可。</div>
+      <details style="margin-top:4px;">
+        <summary style="font-size:12px;color:var(--muted);cursor:pointer;">高级：加载本地 OpenCV.js（可选，非必需）</summary>
+        <div class="row" style="margin-top:6px;">
+          <button id="btnCv">选择本地 opencv.js</button>
+          <input type="file" id="cvFile" accept=".js,text/javascript" style="display:none">
+        </div>
+        <div class="hint">本工具的核心算法（背景分离/Otsu 二值化/连通域/轴线检测）全部是纯 JavaScript，<b>不需要 OpenCV 也能完整工作</b>。若想让轴线检测改用霍夫直线，可先把 opencv.js 下载到本机，再从这里载入（不走网络）。</div>
+      </details>
+      <div class="hint">先在输入框填入该刻度的真实值，再点"标定"按钮，然后在图上点击对应刻度位置（可先放大）。例如 X1 点 380 刻度、X2 点 780（或 1000）刻度；Y1 点 0.0 刻度、Y2 点 1.2 刻度。<b>X2 要按图里实际存在的最高刻度填</b>，不要照默认值填。</div>
+    </div>
+
+    <!-- 步骤 3 -->
+    <div class="step">
+      <h2><span class="no">3</span>曲线提取</h2>
+      <div class="row">
+        <label>提取模式</label>
+        <select id="extractMode" style="flex:1">
+          <option value="auto">自动：背景分离 → 二值化（推荐）</option>
+          <option value="manual">手动：拾取曲线颜色</option>
+        </select>
+      </div>
+
+      <!-- 自动模式 -->
+      <div id="autoOpts">
+        <div class="row">
+          <label>背景色</label>
+          <span class="swatch" id="swAutoBg"></span>
+          <button id="btnReBg">重新检测</button>
+          <button data-tool="bg" id="btnBg2">手动拾取背景</button>
+        </div>
+        <div class="row">
+          <label style="min-width:44px">灵敏度</label>
+          <input type="range" id="sens" min="40" max="200" value="100">
+          <span id="sensV">1.00</span>
+        </div>
+        <div class="row">
+          <button id="btnMask" class="primary" style="flex:1">生成二值化预览</button>
+          <button id="btnMaskPng">导出二值图</button>
+        </div>
+        <div class="row" id="eraseRow" style="display:none">
+          <button data-tool="erase" id="btnErase">橡皮擦</button>
+          <label style="min-width:auto">半径</label>
+          <input type="range" id="eraserSize" min="3" max="60" value="12">
+          <span id="eraserV">12</span>
+        </div>
+        <div class="row" id="eraseRow2" style="display:none">
+          <button id="btnUndo">撤销擦除</button>
+          <button id="btnResetMask">重置二值图</button>
+          <span class="hint" id="eraseInfo">切到二值图后，用橡皮擦拖拽擦掉坐标轴/文字等多余黑色部分，提取时使用擦过的结果。</span>
+        </div>
+        <div class="hint" id="maskInfo">流程：完成第 2 步的 4 个定标点 → 点"生成二值化预览"（自动取背景色、Otsu 分割、去轴线/文字）→ 切到二值图用橡皮擦修整 → 提取。</div>
+      </div>
+
+      <!-- 手动模式 -->
+      <div id="manualOpts" style="display:none">
+        <div class="row">
+          <button data-tool="pick" id="btnPick">拾取曲线颜色</button>
+          <span class="swatch" id="swPick"></span>
+          <span class="hint" id="pickInfo">未拾取</span>
+        </div>
+        <div class="row">
+          <label style="min-width:34px">容差</label>
+          <input type="range" id="tol" min="5" max="120" value="45">
+          <span id="tolV">45</span>
+        </div>
+        <div class="row"><label><input type="checkbox" id="cbHue"> 色相匹配（适合渐变填充的光谱面积图）</label></div>
+        <div class="row">
+          <label><input type="checkbox" id="cbBgUse" disabled> 排除背景色</label>
+          <button data-tool="bg" id="btnBg">拾取背景</button>
+          <span class="swatch" id="swBg"></span>
+          <button id="btnBgClear">清除</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>提取范围</label>
+        <input type="number" id="wlMin" value="380" min="200" max="1200" step="1" style="width:64px">
+        <span style="color:var(--muted)">~</span>
+        <input type="number" id="wlMax" value="1000" min="200" max="1200" step="1" style="width:64px">
+        <label>nm</label>
+      </div>
+      <div class="hint" id="rangeHint">1nm 等间隔，共 621 点（380~1000nm）。原图只到 780nm 时，把上限改成 780 即可。</div>
+      <div class="row">
+        <label>取点方式</label>
+        <select id="mode" style="flex:1">
+          <option value="top">填充区域上边缘（推荐，面积图）</option>
+          <option value="centroid">曲线中心线（细线图）</option>
+          <option value="bottom">填充区域下边缘</option>
+        </select>
+      </div>
+      <div class="row"><label><input type="checkbox" id="cbSmooth" checked> 轻度平滑（5 点移动平均）</label></div>
+      <div class="row"><label><input type="checkbox" id="cbZero" checked> 提取范围外补 0（符合光谱特性）</label></div>
+      <div class="row"><label><input type="checkbox" id="cbNorm" checked> 归一化为相对光谱（峰值=1）</label></div>
+      <div class="row"><button id="btnExtract" class="primary" style="width:100%;padding:8px">提取光谱 (380~1000nm, 1nm)</button></div>
+    </div>
+
+    <div class="step">
+      <h2><span class="no">ⓘ</span>使用说明</h2>
+      <div class="hint">
+        <b>推荐流程：</b>① 载入图片（此时显示原图，坐标轴清晰可见）→ ② 完成 4 个定标点 → ③ 点"生成二值化预览"，程序自动取背景色、按颜色差异做 Otsu 分割，并去掉网格线/文字/坐标轴，得到<b>白底黑线</b>的二值图 → ④ 用<b>橡皮擦</b>把残留的多余黑色部分擦掉（可调半径、可撤销）→ ⑤ 提取光谱。<br>
+        彩色的渐变光谱无需拾取颜色；全部算法为纯 JavaScript，<b>完全离线</b>。若整体分割不理想，可调灵敏度或"手动拾取背景"。<br>
+        <b>Ver1.1 新增：</b>提取范围可由 380~780nm 扩到 <b>380~1000nm</b>（也可自定义起止，1nm 等间隔，点数 = 上限-下限+1）。780nm 以上为不可见近红外，图上用暗红示意；若原图只画到 780nm，请把上限改成 780 或按图中实际最高刻度标定 X2，避免把右侧空白/图例当成数据。
+      </div>
+    </div>
+  </aside>
+
+  <main id="stage">
+    <div id="canvasWrap">
+      <canvas id="imgCanvas"></canvas>
+      <div id="eraseCursor"></div>
+      <div id="dropTip">松开鼠标载入图片</div>
+    </div>
+    <div class="tip">
+      当前工具：<b id="toolName">平移</b> ｜ 滚轮缩放 · 拖动平移 · 点击执行当前工具 ｜ <span id="zoomInfo"></span>
+      <span id="viewSwitch" style="display:none;margin-left:10px;">
+        ｜ 显示：
+        <button id="btnViewOrig" style="padding:2px 8px;">原图</button>
+        <button id="btnViewBin" style="padding:2px 8px;">二值图</button>
+      </span>
+    </div>
+  </main>
+</div>
+
+<section id="result" style="display:none">
+  <h2>提取结果 · 光谱重绘</h2>
+  <div id="resSummary"></div>
+  <div id="chartWrap">
+    <canvas id="chart"></canvas>
+    <div id="chartTip"></div>
+  </div>
+  <div id="resActions">
+    <button id="btnCsv" class="primary">导出 CSV</button>
+    <button id="btnCopy" class="primary">复制到剪贴板</button>
+    <span class="hint">CSV：波长 + 强度两列，带表头（UTF-8 BOM）｜ 剪贴板：仅强度值（点数 = 范围跨度 + 1），无表头</span>
+  </div>
+</section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 全局状态 ================= */
+const S = {
+  img:null, imgCanvas:null, imgData:null, gray:null, iw:0, ih:0,
+  view:{scale:1, ox:0, oy:0},
+  tool:'pan',
+  cal:{
+    x1:{px:null,py:null,val:380}, x2:{px:null,py:null,val:1000},
+    y1:{px:null,py:null,val:0},  y2:{px:null,py:null,val:1.2}
+  },
+  range:{min:380,max:1000},
+  pick:null, pickHue:-1,
+  bg:null,
+  autoBg:null, autoBgManual:false, maskA:null, binCanvas:null, showBin:false, maskStats:null,
+  guides:{v:[],h:[]},
+  trace:null,        // 像素级追踪折线 [{px,py}]
+  raw:null,          // [{wl,val}]
+  final:null,        // Float64Array(N)，N = range.max-range.min+1
+  cvReady:false
+};
+const $ = id => document.getElementById(id);
+const cvEl=$('imgCanvas'), ctx=cvEl.getContext('2d');
+const TOOL_NAMES={pan:'平移',x1:'标定 X1',x2:'标定 X2',y1:'标定 Y1',y2:'标定 Y2',pick:'拾取曲线颜色',bg:'拾取背景色',erase:'橡皮擦'};
+
+function toast(msg){
+  const t=$('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+/* ================= 提取范围（Ver1.1：380~780 扩到 380~1000nm，可自定义） ================= */
+function rangeN(r){ return Math.max(2, Math.round(r.max-r.min)+1); }
+function readRange(){
+  let mi=parseFloat($('wlMin').value), ma=parseFloat($('wlMax').value);
+  if(!isFinite(mi)) mi=380;
+  if(!isFinite(ma)) ma=1000;
+  mi=Math.max(200,Math.min(1200,Math.round(mi)));
+  ma=Math.max(200,Math.min(1200,Math.round(ma)));
+  if(ma<=mi) ma=mi+1;
+  $('wlMin').value=mi; $('wlMax').value=ma;
+  return {min:mi,max:ma};
+}
+function updateRangeUI(){
+  const r=readRange();
+  $('rangeHint').textContent=`1nm 等间隔，共 ${rangeN(r)} 点（${r.min}~${r.max}nm）。原图只到 780nm 时，把上限改成 780 即可。`;
+  $('btnExtract').textContent=`提取光谱 (${r.min}~${r.max}nm, 1nm)`;
+}
+
+/* ================= 图片载入 ================= */
+function loadImage(src){
+  const img=new Image();
+  img.onload=()=>{ setupImage(img); };
+  img.onerror=()=>toast('图片载入失败');
+  img.src=src;
+}
+function setupImage(img){
+  S.img=img; S.iw=img.naturalWidth; S.ih=img.naturalHeight;
+  const c=document.createElement('canvas'); c.width=S.iw; c.height=S.ih;
+  const cx=c.getContext('2d',{willReadFrequently:true});
+  cx.drawImage(img,0,0);
+  S.imgCanvas=c;
+  S.imgData=cx.getImageData(0,0,S.iw,S.ih);
+  // 灰度缓存
+  const d=S.imgData.data, n=S.iw*S.ih;
+  S.gray=new Uint8ClampedArray(n);
+  for(let i=0;i<n;i++) S.gray[i]=(d[i*4]*0.299+d[i*4+1]*0.587+d[i*4+2]*0.114)|0;
+  S.trace=null; S.raw=null; S.final=null; S.guides={v:[],h:[]};
+  S.autoBg=null; S.autoBgManual=false; S.maskA=null; S.binCanvas=null; S.showBin=false; S.maskStats=null;
+  S.undo=[]; setTool('pan');
+  $('viewSwitch').style.display='none';
+  $('eraseRow').style.display='none'; $('eraseRow2').style.display='none';
+  fitView(); render();
+  $('result').style.display='none';
+}
+function fitView(){
+  const w=cvEl.clientWidth, h=cvEl.clientHeight;
+  S.view.scale=Math.min(w/S.iw,h/S.ih)*0.96;
+  S.view.ox=(w-S.iw*S.view.scale)/2;
+  S.view.oy=(h-S.ih*S.view.scale)/2;
+  render();
+}
+$('btnFile').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{ const f=e.target.files[0]; if(f) readFile(f); };
+function readFile(f){
+  const r=new FileReader();
+  r.onload=()=>loadImage(r.result);
+  r.readAsDataURL(f);
+}
+const wrap=$('canvasWrap');
+wrap.addEventListener('dragover',e=>{e.preventDefault(); $('dropTip').style.display='flex';});
+wrap.addEventListener('dragleave',()=>$('dropTip').style.display='none');
+wrap.addEventListener('drop',e=>{
+  e.preventDefault(); $('dropTip').style.display='none';
+  const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith('image/')) readFile(f);
+});
+document.addEventListener('paste',e=>{
+  for(const it of (e.clipboardData||{}).items||[]){
+    if(it.type&&it.type.startsWith('image/')){ readFile(it.getAsFile()); toast('已粘贴截图'); break; }
+  }
+});
+
+/* ================= 画布交互 ================= */
+function toImg(mx,my){ return {x:(mx-S.view.ox)/S.view.scale, y:(my-S.view.oy)/S.view.scale}; }
+function canvasPos(e){ const r=cvEl.getBoundingClientRect(); return {mx:e.clientX-r.left, my:e.clientY-r.top}; }
+
+let dragging=false, downPt=null, moved=false, erasing=false, lastErase=null;
+
+cvEl.addEventListener('mousedown',e=>{
+  if(e.button!==0&&e.button!==1) return;
+  const p=canvasPos(e);
+  downPt=p; moved=false;
+  // 橡皮擦：仅在二值图视图下可用
+  if(S.tool==='erase'&&e.button===0){
+    if(!S.maskA||!S.showBin){ toast('请先点"生成二值化预览"并切换到二值图'); return; }
+    pushUndo(); erasing=true; lastErase=null; eraseAt(p); render(); return;
+  }
+  dragging=true;
+});
+window.addEventListener('mousemove',e=>{
+  const p=canvasPos(e);
+  // 橡皮擦悬停光标
+  if(S.tool==='erase'&&S.showBin&&S.maskA){
+    const cur=$('eraseCursor'), r=+$('eraserSize').value*S.view.scale;
+    cur.style.display='block';
+    cur.style.left=p.mx+'px'; cur.style.top=p.my+'px';
+    cur.style.width=cur.style.height=(r*2)+'px';
+  }else if(S.tool!=='erase') $('eraseCursor').style.display='none';
+  if(erasing){ eraseAt(p); render(); return; }
+  if(!dragging) return;
+  if(Math.hypot(p.mx-downPt.mx,p.my-downPt.my)>4) moved=true;
+  if(moved&&S.tool==='pan'){
+    S.view.ox+=p.mx-downPt.mx; S.view.oy+=p.my-downPt.my;
+    downPt=p; render();
+  }
+});
+window.addEventListener('mouseup',e=>{
+  if(erasing){
+    erasing=false; lastErase=null;
+    if(S.maskA) S.binCanvas=makeBinCanvas(S.maskA);   // 重绘消除抗锯齿灰边
+    render(); return;
+  }
+  if(!dragging) return; dragging=false;
+  if(!moved && e.target===cvEl) handleClick(canvasPos(e));
+});
+cvEl.addEventListener('mouseleave',()=>{ $('eraseCursor').style.display='none'; });
+cvEl.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const p=canvasPos(e), f=e.deltaY<0?1.2:1/1.2;
+  const ns=Math.min(40,Math.max(0.03,S.view.scale*f));
+  const k=ns/S.view.scale;
+  S.view.ox=p.mx-(p.mx-S.view.ox)*k;
+  S.view.oy=p.my-(p.my-S.view.oy)*k;
+  S.view.scale=ns; render();
+},{passive:false});
+
+/* ================= 橡皮擦 ================= */
+function pushUndo(){
+  if(!S.maskA) return;
+  if(!S.undo) S.undo=[];
+  S.undo.push(S.maskA.slice());
+  if(S.undo.length>20) S.undo.shift();
+}
+function eraseCircle(x0,y0,r){
+  const x1=Math.max(0,Math.floor(x0-r)), x2=Math.min(S.iw-1,Math.ceil(x0+r));
+  const y1=Math.max(0,Math.floor(y0-r)), y2=Math.min(S.ih-1,Math.ceil(y0+r));
+  const r2=r*r;
+  for(let y=y1;y<=y2;y++){
+    const off=y*S.iw, dy=y-y0;
+    for(let x=x1;x<=x2;x++){
+      const dx=x-x0;
+      if(dx*dx+dy*dy<=r2) S.maskA[off+x]=0;
+    }
+  }
+}
+function eraseAt(p){
+  if(!S.maskA||!S.binCanvas) return;
+  const ip=toImg(p.mx,p.my), r=+$('eraserSize').value;
+  const pts=[];
+  if(lastErase){
+    const dx=ip.x-lastErase.x, dy=ip.y-lastErase.y, d=Math.hypot(dx,dy);
+    const step=Math.max(2,r*0.4);
+    for(let t=step;t<d;t+=step) pts.push({x:lastErase.x+dx*t/d,y:lastErase.y+dy*t/d});
+  }
+  pts.push(ip);
+  const cx=S.binCanvas.getContext('2d');
+  cx.save(); cx.fillStyle='#fff';
+  for(const q of pts){
+    eraseCircle(q.x,q.y,r);
+    cx.beginPath(); cx.arc(q.x,q.y,r+0.6,0,Math.PI*2); cx.fill();
+  }
+  cx.restore();
+  lastErase=ip;
+}
+$('eraserSize').addEventListener('input',()=>{ $('eraserV').textContent=$('eraserSize').value; });
+$('btnUndo').onclick=()=>{
+  if(!S.undo||!S.undo.length){ toast('没有可撤销的擦除'); return; }
+  S.maskA=S.undo.pop(); S.binCanvas=makeBinCanvas(S.maskA);
+  S.showBin=true; render(); toast('已撤销一步擦除');
+};
+$('btnResetMask').onclick=()=>{
+  if(!S.img){ toast('请先载入图片'); return; }
+  S.undo=[]; ensureAutoMask(); S.showBin=true; render(); toast('已按当前参数重新生成二值图');
+};
+
+/* 吸附到深色线条 */
+function snapCoord(v,axis){
+  if(!$('cbSnap').checked||!S.gray) return Math.round(v);
+  const R=8, SEG=60, TH=110;
+  let best=Math.round(v), bestScore=-1;
+  if(axis==='x'){
+    for(let dx=-R;dx<=R;dx++){
+      const x=Math.round(v)+dx; if(x<0||x>=S.iw) continue;
+      let s=0,c=0;
+      for(let y=Math.max(0,v-SEG);y<Math.min(S.ih,v+SEG);y++){ s+=255-S.gray[y*S.iw+x]; c++; }
+      s/=c; if(s>bestScore){bestScore=s;best=x;}
+    }
+    if(bestScore<55) return Math.round(v);
+  }else{
+    for(let dy=-R;dy<=R;dy++){
+      const y=Math.round(v)+dy; if(y<0||y>=S.ih) continue;
+      let s=0,c=0;
+      for(let x=Math.max(0,v-SEG);x<Math.min(S.iw,v+SEG);x++){ s+=255-S.gray[y*S.iw+x]; c++; }
+      s/=c; if(s>bestScore){bestScore=s;best=y;}
+    }
+    if(bestScore<55) return Math.round(v);
+  }
+  return best;
+}
+
+function handleClick(p){
+  if(!S.img){ toast('请先载入图片'); return; }
+  const ip=toImg(p.mx,p.my);
+  if(S.tool==='pan'||S.tool==='erase') return;
+  if(S.tool==='pick'||S.tool==='bg'){
+    const x=Math.round(ip.x), y=Math.round(ip.y);
+    if(x<0||y<0||x>=S.iw||y>=S.ih) return;
+    // 3x3 均值
+    let r=0,g=0,b=0,c=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy; if(xx<0||yy<0||xx>=S.iw||yy>=S.ih)continue;
+      const i=(yy*S.iw+xx)*4; r+=S.imgData.data[i];g+=S.imgData.data[i+1];b+=S.imgData.data[i+2];c++;
+    }
+    r/=c;g/=c;b/=c;
+    if(S.tool==='pick'){
+      S.pick={r:Math.round(r),g:Math.round(g),b:Math.round(b)};
+      S.pickHue=rgbHue(r,g,b);
+      S._lastPickPx={x,y};
+      $('swPick').style.background=`rgb(${S.pick.r},${S.pick.g},${S.pick.b})`;
+      $('pickInfo').textContent=`RGB(${S.pick.r},${S.pick.g},${S.pick.b})`;
+      setTool('pan'); toast('曲线颜色已拾取');
+    }else{
+      S.bg={r:Math.round(r),g:Math.round(g),b:Math.round(b)};
+      $('swBg').style.background=`rgb(${S.bg.r},${S.bg.g},${S.bg.b})`;
+      $('cbBgUse').disabled=false; $('cbBgUse').checked=true;
+      S.autoBg={...S.bg,cover:1}; S.autoBgManual=true;
+      if($('extractMode').value==='auto'){ try{ ensureAutoMask(); S.showBin=true; render(); }catch(e){} }
+      setTool('pan'); toast('背景色已拾取，二值图已刷新');
+      render(); return;
+    }
+    render(); return;
+  }
+  // 定标点
+  const key=S.tool;
+  let px=ip.x, py=ip.y;
+  if(key==='x1'||key==='x2') px=snapCoord(ip.x,'x');
+  if(key==='y1'||key==='y2') py=snapCoord(ip.y,'y');
+  S.cal[key].px=px; S.cal[key].py=py;
+  updateCalStatus();
+  setTool('pan'); render();
+}
+
+/* 工具切换 */
+document.querySelectorAll('[data-tool]').forEach(btn=>{
+  btn.onclick=()=>setTool(S.tool===btn.dataset.tool?'pan':btn.dataset.tool);
+});
+function setTool(t){
+  if(t==='erase'&&(!S.maskA||!S.showBin)){ toast('请先点"生成二值化预览"'); return; }
+  S.tool=t;
+  document.querySelectorAll('[data-tool]').forEach(b=>b.classList.toggle('armed',b.dataset.tool===t));
+  $('toolName').textContent=TOOL_NAMES[t]||t;
+  cvEl.style.cursor=t==='pan'?'grab':(t==='erase'?'none':'crosshair');
+  if(t!=='erase') $('eraseCursor').style.display='none';
+}
+function updateCalStatus(){
+  for(const k of ['x1','x2','y1','y2']){
+    const c=S.cal[k], el=$(k+'st');
+    if(c.px!==null){ el.textContent=`(${Math.round(c.px)},${Math.round(c.py)})`; el.classList.add('ok'); }
+    else{ el.textContent='未设置'; el.classList.remove('ok'); }
+  }
+}
+['x1','x2','y1','y2'].forEach(k=>{
+  $(k+'val').addEventListener('input',()=>{ S.cal[k].val=parseFloat($(k+'val').value)||0; });
+});
+$('tol').addEventListener('input',()=>{ $('tolV').textContent=$('tol').value; });
+$('btnBgClear').onclick=()=>{ S.bg=null; $('swBg').style.background=''; $('cbBgUse').checked=false; $('cbBgUse').disabled=true; };
+
+/* ================= 渲染主画布 ================= */
+function render(){
+  const dpr=window.devicePixelRatio||1;
+  const w=cvEl.clientWidth,h=cvEl.clientHeight;
+  if(cvEl.width!==w*dpr||cvEl.height!==h*dpr){ cvEl.width=w*dpr; cvEl.height=h*dpr; }
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  $('zoomInfo').textContent='缩放 '+(S.view.scale*100).toFixed(0)+'%';
+  if(!S.img) return;
+  const {scale,ox,oy}=S.view;
+  ctx.imageSmoothingEnabled=scale<1;
+  const src=(S.showBin&&S.binCanvas)?S.binCanvas:S.imgCanvas;
+  ctx.drawImage(src,ox,oy,S.iw*scale,S.ih*scale);
+
+  // 参考线
+  ctx.save();
+  ctx.strokeStyle='#00B050'; ctx.lineWidth=1; ctx.setLineDash([6,4]);
+  for(const x of S.guides.v){ ctx.beginPath(); ctx.moveTo(x*scale+ox,oy); ctx.lineTo(x*scale+ox,oy+S.ih*scale); ctx.stroke(); }
+  for(const y of S.guides.h){ ctx.beginPath(); ctx.moveTo(ox,y*scale+oy); ctx.lineTo(ox+S.iw*scale,y*scale+oy); ctx.stroke(); }
+  ctx.restore();
+
+  // 追踪折线
+  if(S.trace&&S.trace.length>1){
+    ctx.save(); ctx.strokeStyle='#00E060'; ctx.lineWidth=2;
+    ctx.beginPath();
+    S.trace.forEach((p,i)=>{ const sx=p.px*scale+ox, sy=p.py*scale+oy; i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy); });
+    ctx.stroke(); ctx.restore();
+  }
+
+  // 定标标记
+  const marks=[['x1','#00B0F0','X1'],['x2','#00B0F0','X2'],['y1','#ED7D31','Y1'],['y2','#ED7D31','Y2']];
+  ctx.font='bold 12px sans-serif'; ctx.lineWidth=2;
+  for(const [k,col,lab] of marks){
+    const c=S.cal[k]; if(c.px===null) continue;
+    const sx=c.px*scale+ox, sy=c.py*scale+oy;
+    ctx.strokeStyle=col;
+    ctx.beginPath(); ctx.moveTo(sx-9,sy); ctx.lineTo(sx+9,sy); ctx.moveTo(sx,sy-9); ctx.lineTo(sx,sy+9); ctx.stroke();
+    ctx.fillStyle=col; ctx.fillText(lab,sx+11,sy-6);
+  }
+  // 取色标记
+  if(S._lastPickPx){
+    const {x,y}=S._lastPickPx;
+    ctx.strokeStyle='#FFD400'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(x*scale+ox,y*scale+oy,7,0,Math.PI*2); ctx.stroke();
+  }
+}
+
+/* ================= 颜色工具 ================= */
+function rgbHue(r,g,b){
+  const mx=Math.max(r,g,b), mn=Math.min(r,g,b);
+  if(mx===mn||mx===0) return -1;
+  const d=mx-mn; let h;
+  if(mx===r) h=((g-b)/d)%6; else if(mx===g) h=(b-r)/d+2; else h=(r-g)/d+4;
+  h*=60; if(h<0)h+=360;
+  return h;
+}
+function hueDist(a,b){ const d=Math.abs(a-b)%360; return d>180?360-d:d; }
+
+/* ================= 背景自动识别 + 二值化分离 ================= */
+/* 统计全图主色（量化直方图），即为最常见的背景色 */
+function estimateBg(){
+  const d=S.imgData.data, n=S.iw*S.ih;
+  const hist=new Uint32Array(32768);          // 32*32*32
+  let cnt=0;
+  for(let i=0;i<n;i+=2){
+    const p=i*4;
+    hist[((d[p]>>3)<<10)|((d[p+1]>>3)<<5)|(d[p+2]>>3)]++;
+    cnt++;
+  }
+  let best=0,bi=0;
+  for(let k=0;k<32768;k++) if(hist[k]>best){best=hist[k];bi=k;}
+  const br=(bi>>10)&31, bg2=(bi>>5)&31, bb=bi&31;
+  let r=0,g=0,b=0,c=0;
+  for(let i=0;i<n;i+=4){
+    const p=i*4;
+    if((d[p]>>3)===br&&(d[p+1]>>3)===bg2&&(d[p+2]>>3)===bb){ r+=d[p];g+=d[p+1];b+=d[p+2];c++; }
+  }
+  if(!c) return {r:255,g:255,b:255};
+  return {r:Math.round(r/c),g:Math.round(g/c),b:Math.round(b/c),cover:best/cnt};
+}
+/* Otsu 阈值（输入距离直方图） */
+function otsu(hist,total){
+  let sum=0; for(let i=0;i<hist.length;i++) sum+=i*hist[i];
+  let sumB=0,wB=0,maxVar=-1,th=0;
+  for(let t=0;t<hist.length;t++){
+    wB+=hist[t]; if(!wB) continue;
+    const wF=total-wB; if(!wF) break;
+    sumB+=t*hist[t];
+    const mB=sumB/wB, mF=(sum-sumB)/wF;
+    const v=wB*wF*(mB-mF)*(mB-mF);
+    if(v>maxVar){maxVar=v; th=t;}
+  }
+  return th;
+}
+/* 去掉贯穿画面的细长横/竖线（坐标轴、网格线） */
+function removeLines(mask,x0,x1,rowTop,rowBot){
+  const W=x1-x0+1, H=rowBot-rowTop+1;
+  const rowCov=new Int32Array(S.ih), colCov=new Int32Array(S.iw);
+  for(let y=rowTop;y<=rowBot;y++){
+    const off=y*S.iw;
+    for(let x=x0;x<=x1;x++) if(mask[off+x]){ rowCov[y]++; colCov[x]++; }
+  }
+  const kill=new Uint8Array(S.ih+S.iw);
+  let run=0;
+  // 阈值 0.8/0.85：竖轴线通常贯穿 ~90% 高度，而高耸的窄峰（如蓝峰）约 75%，
+  // 阈值太低会把窄峰整列误删（2026-10-21 用户图踩坑）
+  for(let y=rowTop;y<=rowBot+1;y++){
+    const strong=y<=rowBot&&rowCov[y]>W*0.8;
+    if(strong) run++;
+    else{ if(run>0&&run<=7){ for(let k=y-run;k<y;k++) kill[k]=1; } run=0; }
+  }
+  run=0;
+  for(let x=x0;x<=x1+1;x++){
+    const strong=x<=x1&&colCov[x]>H*0.85;
+    if(strong) run++;
+    else{ if(run>0&&run<=7){ for(let k=x-run;k<x;k++) kill[S.ih+k]=1; } run=0; }
+  }
+  let removed=0;
+  for(let y=rowTop;y<=rowBot;y++){
+    if(kill[y]){ const off=y*S.iw; for(let x=x0;x<=x1;x++){ if(mask[off+x]){mask[off+x]=0;removed++;} } }
+  }
+  for(let x=x0;x<=x1;x++){
+    if(kill[S.ih+x]){ for(let y=rowTop;y<=rowBot;y++){ const p=y*S.iw+x; if(mask[p]){mask[p]=0;removed++;} } }
+  }
+  return removed;
+}
+/* 连通域过滤：去掉文字、刻度、噪点（远小于主体的碎片） */
+function filterSmall(mask){
+  const n=S.iw*S.ih, lab=new Int32Array(n), stack=new Int32Array(n);
+  const areas=[0]; let comp=0;
+  for(let i=0;i<n;i++){
+    if(!mask[i]||lab[i]) continue;
+    comp++; let sp=0, area=0;
+    stack[sp++]=i; lab[i]=comp;
+    while(sp>0){
+      const p=stack[--sp]; area++;
+      const x=p%S.iw;
+      if(x>0&&mask[p-1]&&!lab[p-1]){lab[p-1]=comp;stack[sp++]=p-1;}
+      if(x<S.iw-1&&mask[p+1]&&!lab[p+1]){lab[p+1]=comp;stack[sp++]=p+1;}
+      if(p>=S.iw&&mask[p-S.iw]&&!lab[p-S.iw]){lab[p-S.iw]=comp;stack[sp++]=p-S.iw;}
+      if(p<n-S.iw&&mask[p+S.iw]&&!lab[p+S.iw]){lab[p+S.iw]=comp;stack[sp++]=p+S.iw;}
+    }
+    areas.push(area);
+  }
+  let maxA=0; for(let i=1;i<=comp;i++) if(areas[i]>maxA) maxA=areas[i];
+  const minA=Math.max(50,maxA*0.12,n*0.00012);
+  const keep=new Uint8Array(comp+1);
+  for(let i=1;i<=comp;i++) keep[i]=areas[i]>=minA?1:0;
+  let cleared=0;
+  for(let i=0;i<n;i++) if(lab[i]&&!keep[lab[i]]){ mask[i]=0; cleared++; }
+  return {comp,maxA,minA,cleared};
+}
+/* 把掩膜画成 白底黑线 的二值图 */
+function makeBinCanvas(mask){
+  const c=document.createElement('canvas'); c.width=S.iw; c.height=S.ih;
+  const cx=c.getContext('2d');
+  const id=cx.createImageData(S.iw,S.ih), d=id.data;
+  for(let i=0;i<S.iw*S.ih;i++){
+    const v=mask[i]?0:255, p=i*4;
+    d[p]=d[p+1]=d[p+2]=v; d[p+3]=255;
+  }
+  cx.putImageData(id,0,0);
+  return c;
+}
+/* 计算自动掩膜全流程 */
+function ensureAutoMask(){
+  if(!S.img) return null;
+  if(!S.autoBg||!S.autoBgManual) S.autoBg=estimateBg();
+  const bg=S.autoBg, d=S.imgData.data, n=S.iw*S.ih;
+  const dist=new Uint16Array(n), hist=new Uint32Array(442);
+  for(let i=0;i<n;i++){
+    const p=i*4, dr=d[p]-bg.r, dg=d[p+1]-bg.g, db=d[p+2]-bg.b;
+    const v=Math.sqrt(dr*dr+dg*dg+db*db)|0;
+    dist[i]=v; hist[v]++;
+  }
+  const tO=otsu(hist,n);
+  const sens=+$('sens').value/100;
+  const th=Math.max(18,Math.min(340,tO*sens));
+  const mask=new Uint8Array(n);
+  // 距离阈值之外，补充"高色度"判定：白底下渐变的淡彩色翼部与背景距离不足但色度大，
+  // 可避免窄峰/翼部被 Otsu 吃掉（黑底/蓝底时背景自身 dist≈0 不会误收）
+  for(let i=0;i<n;i++){
+    if(dist[i]>th){ mask[i]=1; continue; }
+    const p=i*4, mx=Math.max(d[p],d[p+1],d[p+2]), mn=Math.min(d[p],d[p+1],d[p+2]);
+    if(mx-mn>50&&dist[i]>50) mask[i]=1;
+  }
+
+  // 只在绘图区域内清理线条（避免误删图外内容）
+  let x0=0,x1=S.iw-1,y0=0,y1=S.ih-1;
+  if(S.cal.x1.px!==null&&S.cal.x2.px!==null&&S.cal.y1.px!==null&&S.cal.y2.px!==null){
+    x0=Math.max(0,Math.floor(Math.min(S.cal.x1.px,S.cal.x2.px)));
+    x1=Math.min(S.iw-1,Math.ceil(Math.max(S.cal.x1.px,S.cal.x2.px)));
+    const spanY=Math.abs(S.cal.y2.py-S.cal.y1.py);
+    y0=Math.max(0,Math.floor(Math.min(S.cal.y1.py,S.cal.y2.py)-0.15*spanY));
+    y1=Math.min(S.ih-1,Math.ceil(Math.max(S.cal.y1.py,S.cal.y2.py)+0.06*spanY));
+  }
+  const linesRemoved=removeLines(mask,x0,x1,y0,y1);
+  const st=filterSmall(mask);
+
+  S.maskA=mask; S.binCanvas=makeBinCanvas(mask);
+  S.maskStats={th:Math.round(th),tO,linesRemoved,...st,cover:bg.cover};
+  S.undo=[];
+  $('swAutoBg').style.background=`rgb(${bg.r},${bg.g},${bg.b})`;
+  $('maskInfo').textContent=`背景 RGB(${bg.r},${bg.g},${bg.b})（占比 ${(bg.cover*100).toFixed(0)}%）｜ Otsu 阈值 ${tO} × 灵敏度 = ${Math.round(th)} ｜ 清除线状元素 ${linesRemoved} px ｜ 保留 ${st.comp} 个连通块中面积≥${st.minA|0} 的部分`;
+  $('viewSwitch').style.display='inline';
+  $('eraseRow').style.display='flex'; $('eraseRow2').style.display='flex';
+  return mask;
+}
+$('extractMode').onchange=()=>{
+  const auto=$('extractMode').value==='auto';
+  $('autoOpts').style.display=auto?'block':'none';
+  $('manualOpts').style.display=auto?'none':'block';
+  if(auto){ if(S.maskA){ S.showBin=true; } }
+  else S.showBin=false;
+  render();
+};
+let sensTimer=null;
+$('sens').addEventListener('input',()=>{
+  $('sensV').textContent=(+$('sens').value/100).toFixed(2);
+  clearTimeout(sensTimer);
+  sensTimer=setTimeout(()=>{ if($('extractMode').value==='auto'&&S.img){ ensureAutoMask(); render(); } },220);
+});
+$('btnMask').onclick=()=>{
+  if(!S.img){ toast('请先载入图片'); return; }
+  try{
+    ensureAutoMask(); S.showBin=true; S.trace=null; render();
+    setTool('erase');
+    toast('二值化完成（阈值 '+S.maskStats.th+'）｜ 已切换为橡皮擦：拖拽擦掉多余黑色部分');
+  }
+  catch(e){ toast('二值化失败：'+e.message); }
+};
+$('btnReBg').onclick=()=>{ S.autoBg=null; S.autoBgManual=false; if(S.img){ ensureAutoMask(); render(); toast('已重新检测背景色'); } };
+$('btnMaskPng').onclick=()=>{
+  if(!S.binCanvas){ toast('请先生成二值图'); return; }
+  const a=document.createElement('a');
+  a.href=S.binCanvas.toDataURL('image/png');
+  a.download='spectrum_binary.png'; a.click();
+  toast('二值图已导出');
+};
+$('btnViewOrig').onclick=()=>{ S.showBin=false; render(); };
+$('btnViewBin').onclick=()=>{ if(!S.binCanvas){ toast('请先生成二值化预览'); return; } S.showBin=true; render(); };
+
+/* ================= 轴线自动检测 ================= */
+/* 纯 JS 轴线检测：以背景色为基准找"细而长"的直线（避免把光谱填充柱误判成轴线） */
+function detectAxesJS(){
+  const bg=S.autoBg||estimateBg(); S.autoBg=bg;
+  const d=S.imgData.data, W=S.iw, H=S.ih;
+  const col=new Int32Array(W), row=new Int32Array(H);
+  const th2=3600;   // 与背景距离 >60 视为前景
+  for(let y=0;y<H;y++){
+    const off=y*W;
+    for(let x=0;x<W;x++){
+      const p=(off+x)*4, dr=d[p]-bg.r, dg=d[p+1]-bg.g, db=d[p+2]-bg.b;
+      if(dr*dr+dg*dg+db*db>th2){ col[x]++; row[y]++; }
+    }
+  }
+  const v=[],h=[];
+  for(let x=2;x<W-2;x++){
+    if(col[x]>H*0.45&&col[x]>col[x-2]*1.6&&col[x]>col[x+2]*1.6) v.push(x);
+  }
+  for(let y=2;y<H-2;y++){
+    if(row[y]>W*0.45&&row[y]>row[y-2]*1.6&&row[y]>row[y+2]*1.6) h.push(y);
+  }
+  return {v,h};
+}
+function detectAxesCv(){
+  const src=cv.matFromImageData(S.imgData), gray=new cv.Mat(), edges=new cv.Mat(), lines=new cv.Mat();
+  cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);
+  cv.Canny(gray,edges,60,150);
+  const minLen=Math.min(S.iw,S.ih)*0.35;
+  cv.HoughLinesP(edges,lines,1,Math.PI/180,80,minLen,12);
+  const v=[],h=[];
+  for(let i=0;i<lines.rows;i++){
+    const l=lines.data32S, x1=l[i*4],y1=l[i*4+1],x2=l[i*4+2],y2=l[i*4+3];
+    if(Math.abs(x1-x2)<=3) v.push((x1+x2)/2);
+    else if(Math.abs(y1-y2)<=3) h.push((y1+y2)/2);
+  }
+  src.delete();gray.delete();edges.delete();lines.delete();
+  return {v,h};
+}
+$('btnAxis').onclick=()=>{
+  if(!S.img){ toast('请先载入图片'); return; }
+  let g;
+  try{ g=S.cvReady?detectAxesCv():detectAxesJS(); }
+  catch(e){ g=detectAxesJS(); }
+  S.guides=g;
+  // 辅助：若 Y1 未设置且检测到最下方水平轴线，自动把 Y1(值0) 放上去
+  if(g.h.length&&S.cal.y1.px===null){
+    S.cal.y1.py=Math.max(...g.h); S.cal.y1.px=S.iw/2;
+    updateCalStatus();
+  }
+  render();
+  toast(`检测到 ${g.v.length} 条竖线 / ${g.h.length} 条横线（绿色虚线参考）。Y1 已自动放在最低横轴上，请核对数值后手动微调。`);
+};
+$('btnCv').onclick=()=>$('cvFile').click();
+$('cvFile').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  toast('正在初始化本地 OpenCV.js…');
+  window.Module={ onRuntimeInitialized(){ S.cvReady=true; toast('OpenCV.js 已就绪（来自本地文件）'); } };
+  const s=document.createElement('script');
+  s.src=URL.createObjectURL(f);
+  s.onerror=()=>toast('opencv.js 载入失败，请确认文件完整（官方 opencv.js 单文件版）');
+  document.head.appendChild(s);
+};
+
+/* ================= 自动定标：轴线 + 刻度数字识别（纯离线 OCR） ================= */
+const OCR_CHARS=['0','1','2','3','4','5','6','7','8','9','.'];   // 不含'-'：小字号下会和小数点互认（"0.2" 曾读成 "0-2"）
+const OCR_FONTS=['Arial','Segoe UI','Calibri','Verdana','Tahoma','Times New Roman'];
+const OCR_NW=16, OCR_NH=24;
+const _ocrTpl=new Map();          // size → 模板数组（按实测字高按需生成）
+
+/* 归一化：保持长宽比装进 16×24 并居中（旧版硬拉伸会把 '8' 压成 '.'，是识别错乱的根源之一） */
+function ocrNorm(src,sx,sy,sw,sh,invert){
+  const NW=OCR_NW,NH=OCR_NH;
+  const c=document.createElement('canvas'); c.width=NW; c.height=NH;
+  const cx=c.getContext('2d',{willReadFrequently:true});
+  cx.fillStyle='#fff'; cx.fillRect(0,0,NW,NH);
+  const k=Math.min(NW/sw,NH/sh);
+  const w2=Math.max(1,Math.round(sw*k)), h2=Math.max(1,Math.round(sh*k));
+  cx.imageSmoothingEnabled=true; cx.imageSmoothingQuality='high';
+  cx.drawImage(src,sx,sy,sw,sh,Math.round((NW-w2)/2),Math.round((NH-h2)/2),w2,h2);
+  const dd=cx.getImageData(0,0,NW,NH).data;
+  let arr=new Float32Array(NW*NH);
+  for(let i=0;i<NW*NH;i++) arr[i]=invert?dd[i*4]:255-dd[i*4];
+  // 轻度模糊：模板与其实际小字（亚像素模糊）的抗锯齿差异，靠模糊对齐
+  const ks=[1,2,1], tmp=new Float32Array(arr.length);
+  for(let y=0;y<NH;y++)for(let x=0;x<NW;x++){
+    let v=0,w=0;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      const xx=x+dx,yy=y+dy; if(xx<0||xx>=NW||yy<0||yy>=NH) continue;
+      const kw=ks[dx+1]*ks[dy+1]; v+=arr[yy*NW+xx]*kw; w+=kw;
+    }
+    tmp[y*NW+x]=v/w;
+  }
+  arr=tmp;
+  let m=0; for(let i=0;i<arr.length;i++) m+=arr[i]; m/=arr.length;
+  let nv=0; for(let i=0;i<arr.length;i++){ arr[i]-=m; nv+=arr[i]*arr[i]; }
+  const nrm=Math.sqrt(nv)||1;
+  for(let i=0;i<arr.length;i++) arr[i]/=nrm;      // 存成零均值单位向量，匹配时只算点积
+  return arr;
+}
+function ocrTemplates(size){
+  // 按"实测字高"渲染模板：字号≈字高/0.72，比固定字号表贴得更准，也不会因字号档位跳空而整体错配
+  size=Math.max(8,Math.min(64,Math.round(size)));
+  if(_ocrTpl.has(size)) return _ocrTpl.get(size);
+  const out=[], TW=140;
+  const t=document.createElement('canvas'); t.width=TW; t.height=TW;
+  const tx=t.getContext('2d',{willReadFrequently:true});
+  for(const font of OCR_FONTS)
+    for(const ch of OCR_CHARS)
+      for(const dx of [0,0.5])
+        for(const dy of [0,0.4]){   // 亚像素偏移：截图里的字常落在半像素上，抗锯齿形态与整数位模板不同
+          tx.fillStyle='#fff'; tx.fillRect(0,0,TW,TW);
+          tx.fillStyle='#000'; tx.font=size+'px "'+font+'"'; tx.textBaseline='alphabetic';
+          tx.fillText(ch,44+dx,96+dy);
+          const id=tx.getImageData(0,0,TW,TW).data;
+          let x0=TW,y0=TW,x1=-1,y1=-1;
+          for(let y=0;y<TW;y++)for(let x=0;x<TW;x++){
+            if(id[(y*TW+x)*4]<210){ if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+          }
+          if(x1<0) continue;
+          out.push({ch, arr: ocrNorm(t,x0,y0,x1-x0+1,y1-y0+1,false)});
+        }
+  _ocrTpl.set(size,out); return out;
+}
+function ocrTemplatesNear(refH){
+  const base=(refH||12)/0.72;
+  const out=[];
+  for(const s of [base-1,base,base+1]) out.push(...ocrTemplates(s));
+  return out;
+}
+/* 从原图裁字（保留抗锯齿灰度，与模板观感一致）；深色底自动反相 */
+function ocrGlyph(box,pad,refH){
+  pad=(pad===undefined)?1:pad;
+  const sx=Math.max(0,box.x0-pad), sy=Math.max(0,box.y0-pad);
+  const ex=Math.min(S.iw-1,box.x1+pad), ey=Math.min(S.ih-1,box.y1+pad);
+  const bg=S.autoBg||{r:255,g:255,b:255};
+  const invert=((bg.r+bg.g+bg.b)/3)<200;
+  const arr=ocrNorm(S.imgCanvas,sx,sy,ex-sx+1,ey-sy+1,invert);
+  let best={ch:'?',s:-1};
+  for(const t of ocrTemplatesNear(refH)){
+    let dot=0;
+    for(let i=0;i<t.arr.length;i++) dot+=arr[i]*t.arr[i];
+    if(dot>best.s) best={ch:t.ch,s:dot};
+  }
+  return best;
+}
+/* 数字字形左右常相互粘连（18px Arial 下几乎无缝），按连通域切字会切坏。
+   改为按"字形等宽"估算字数：advance ≈ 0.77×字高，再在等位分界附近找墨迹谷点定界。 */
+function inkProfile(x0,x1,y0,y1,fg){
+  const w=x1-x0+1, p=new Int32Array(w);
+  for(let x=0;x<w;x++){ let c=0; for(let y=y0;y<=y1;y++) if(fg[y*S.iw+x0+x]) c++; p[x]=c; }
+  return p;
+}
+function findCompBoxes(mask){
+  const n=S.iw*S.ih, lab=new Int32Array(n), stack=new Int32Array(n);
+  const boxes=[];
+  for(let i=0;i<n;i++){
+    if(!mask[i]||lab[i]) continue;
+    let sp=0, area=0, x0=S.iw, y0=S.ih, x1=0, y1=0;
+    stack[sp++]=i; lab[i]=1;
+    while(sp>0){
+      const p=stack[--sp]; area++;
+      const x=p%S.iw, y=(p/S.iw)|0;
+      if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y;
+      if(x>0&&mask[p-1]&&!lab[p-1]){lab[p-1]=1;stack[sp++]=p-1;}
+      if(x<S.iw-1&&mask[p+1]&&!lab[p+1]){lab[p+1]=1;stack[sp++]=p+1;}
+      if(p>=S.iw&&mask[p-S.iw]&&!lab[p-S.iw]){lab[p-S.iw]=1;stack[sp++]=p-S.iw;}
+      if(p<n-S.iw&&mask[p+S.iw]&&!lab[p+S.iw]){lab[p+S.iw]=1;stack[sp++]=p+S.iw;}
+    }
+    boxes.push({area,x0,y0,x1,y1});
+  }
+  return boxes;
+}
+/* 滞回阈值：强种子生长到弱区，保住细笔画又滤掉淡光晕 */
+function hysteresisMask(score, lo, hi){
+  const n=S.iw*S.ih, W=S.iw;
+  const out=new Uint8Array(n), stack=new Int32Array(n);
+  let sp=0;
+  for(let i=0;i<n;i++) if(score[i]>hi){ out[i]=1; stack[sp++]=i; }
+  while(sp>0){
+    const p=stack[--sp], x=p%W;
+    for(const q of [p-1,p+1,p-W,p+W]){
+      if(q<0||q>=n) continue;
+      if(Math.abs((q%W)-x)>1) continue;
+      if(!out[q]&&score[q]>lo){ out[q]=1; stack[sp++]=q; }
+    }
+  }
+  return out;
+}
+/* 字符聚合：横向间距 + 纵向中心差同时满足才合并，单阶段生长。
+   旧的两阶段做法（先按 y 分文本行、再行内横向链）对小数点极脆弱：
+   '.' 只要比同排数字低 1px 就会自成一行，之后怎么放宽间距都接不回来，
+   "0.6000" 被拆成 "0"+"6000" → 6000 这个离群值把刻度拟合彻底带偏（2026-10-21 踩坑） */
+function groupLines(cs){
+  if(!cs.length) return [];
+  // 参考字高取 75 分位，避免 3px 的小数点拉低参考值
+  const hs=cs.map(b=>b.y1-b.y0+1).sort((a,b)=>a-b);
+  const hRef=Math.max(1,hs[Math.floor((hs.length-1)*0.75)]);
+  const used=new Uint8Array(cs.length), gs=[];
+  for(let i=0;i<cs.length;i++){
+    if(used[i]) continue;
+    used[i]=1;
+    const g={x0:cs[i].x0,x1:cs[i].x1,y0:cs[i].y0,y1:cs[i].y1,items:[cs[i]]};
+    for(let again=1;again;){
+      again=0;
+      for(let j=0;j<cs.length;j++){
+        if(used[j]) continue;
+        const b=cs[j];
+        const gapX=Math.max(b.x0-g.x1,g.x0-b.x1);          // 已重叠时为负
+        const cyB=(b.y0+b.y1)/2, cyG=(g.y0+g.y1)/2;
+        if(gapX<=0.7*hRef&&Math.abs(cyB-cyG)<=0.55*hRef){
+          used[j]=1; again=1;
+          g.items.push(b);
+          g.x0=Math.min(g.x0,b.x0); g.x1=Math.max(g.x1,b.x1);
+          g.y0=Math.min(g.y0,b.y0); g.y1=Math.max(g.y1,b.y1);
+        }
+      }
+    }
+    gs.push({bbox:{x0:g.x0,x1:g.x1,y0:g.y0,y1:g.y1}, items:g.items});
+  }
+  return gs;
+}
+function autoCalibrate(){
+  if(!S.img) throw '请先载入图片';
+  const bg=S.autoBg||estimateBg(); S.autoBg=bg;
+  const d=S.imgData.data, W=S.iw, H=S.ih, n=W*H;
+  // 前景评分：深/彩色背景用 min 通道（白字/白轴线亮），浅色背景用与背景的距离
+  const bright=(bg.r+bg.g+bg.b)/3;
+  const useMin=bright<200;
+  const score=new Float32Array(n);
+  if(useMin){ for(let i=0;i<n;i++){ const p=i*4; score[i]=Math.min(d[p],d[p+1],d[p+2]); } }
+  else{ for(let i=0;i<n;i++){ const p=i*4, dr=d[p]-bg.r, dg=d[p+1]-bg.g, db=d[p+2]-bg.b; score[i]=Math.sqrt(dr*dr+dg*dg+db*db); } }
+  const [LO,HI]=useMin?[60,110]:[75,150];
+  const fg=hysteresisMask(score,LO,HI);
+
+  // 轴线（跳过图片边框，要求细长局部极大）
+  const rowCov=new Int32Array(H), colCov=new Int32Array(W);
+  for(let y=0;y<H;y++){ const off=y*W; for(let x=0;x<W;x++) if(fg[off+x]){ rowCov[y]++; colCov[x]++; } }
+  let yA=-1,best=0;
+  for(let y=Math.floor(H*0.3);y<H-5;y++){
+    if(rowCov[y]>W*0.55&&rowCov[y]<W*0.97&&rowCov[y]>best){ best=rowCov[y]; yA=y; }
+  }
+  if(yA<0) throw '未找到水平坐标轴线，请手动标定';
+  let xA=-1; best=0;
+  for(let x=6;x<Math.floor(W*0.45);x++){
+    if(colCov[x]>H*0.45&&colCov[x]<H*0.96&&colCov[x]>best
+       &&colCov[x]>colCov[x-3]*1.25&&colCov[x]>colCov[Math.min(W-1,x+3)]*1.25){ best=colCov[x]; xA=x; }
+  }
+  if(xA<0) throw '未找到垂直坐标轴线，请手动标定';
+  let yTop=yA; while(yTop>0&&fg[(yTop-1)*W+xA]) yTop--;
+
+  // 文字连通域（避开图片边框）
+  const boxes=findCompBoxes(fg).filter(b=>{
+    const h=b.y1-b.y0+1, w=b.x1-b.x0+1;
+    // h>=3/w>=2：保留 3px 的小数点，否则 "1.2000" 会被拆成 "1"+"2000"（2026-10-21 踩坑）
+    return b.area>=4&&h>=3&&w>=2&&h<=H*0.09&&w<=H*0.09
+      &&b.x0>=4&&b.y0>=4&&b.x1<=W-5&&b.y1<=H-5;
+  });
+  const xComps=boxes.filter(b=>b.y0>yA+2&&b.y1<yA+H*0.085);
+  const yComps=boxes.filter(b=>{
+    const cy=(b.y0+b.y1)/2;
+    return b.x1<xA-2&&b.x0>xA-W*0.16&&cy>yTop-6&&cy<yA+6;
+  });
+  const parseVal=s=>/^[-+]?\d+(\.\d+)?$/.test(s)?parseFloat(s):null;
+  /* 整行切字：不依赖连通域（相邻数字常粘连）。字数按 advance≈0.77×字高 估，
+     并对 n-1/n/n+1 三种切法全部产出**候选值**；小数点被粘连吃掉时（"02"）
+     再补一个插点候选（"0.2"），由后面的共线 RANSAC 决定哪种解释成立。 */
+  function labelCands(gr){
+    const bx=gr.bbox, W=bx.x1-bx.x0+1, Ht=bx.y1-bx.y0+1;
+    if(W<2||Ht<3) return [];
+    const prof=inkProfile(bx.x0,bx.x1,bx.y0,bx.y1,fg);
+    const base=Math.round(W/(0.77*Ht));
+    const seen=new Set(), out=[];
+    const push=s=>{
+      const v0=parseVal(s);
+      const rawDot=s.indexOf('.')>=0;          // 只有"真的读出小数点"才算证据，插点候选不算
+      // "060"/"068" 这类前导零串几乎一定是小数被粘连后的形态，绝不按 60/68 这样的整数采信，
+      // 否则整条 Y 轴会被放大 10 倍而不报错（2026-12-03 实测踩到）
+      const leadZero=/^0\d/.test(s);
+      if(v0!==null&&!leadZero&&!seen.has(v0)){ seen.add(v0); out.push({s,v:v0,attested:rawDot}); }
+      const digits=s.replace(/[^0-9]/g,'');
+      if(!s.includes('.')&&digits.length>=2&&digits.length<=6){
+        for(let k=1;k<digits.length;k++){
+          const ts=digits.slice(0,k)+'.'+digits.slice(k);
+          const vv=parseVal(ts);
+          if(vv!==null&&!seen.has(vv)){ seen.add(vv); out.push({s:ts,v:vv,attested:false}); }
+        }
+      }
+    };
+    for(let n=Math.max(1,base-1);n<=Math.min(9,base+1);n++){
+      const cuts=[0];
+      for(let k=1;k<n;k++){
+        const ideal=k*W/n, span=Math.max(1,Math.round(W/(n*5)));
+        let cxi=Math.round(ideal), cv=1e9;
+        for(let x=Math.max(1,Math.round(ideal-span));x<=Math.min(W-2,Math.round(ideal+span));x++)
+          if(prof[x]<cv){cv=prof[x];cxi=x;}
+        if(cxi>cuts[cuts.length-1]) cuts.push(cxi);
+      }
+      cuts.push(W);
+      let s='';
+      for(let k=0;k<cuts.length-1;k++){
+        const x0=bx.x0+cuts[k], x1=bx.x0+Math.max(cuts[k],cuts[k+1]-1);
+        let y0=1e9,y1=-1,ix0=1e9,ix1=-1;
+        for(let x=x0;x<=x1;x++) for(let y=bx.y0;y<=bx.y1;y++) if(fg[y*S.iw+x]){
+          if(y<y0)y0=y; if(y>y1)y1=y; if(x<ix0)ix0=x; if(x>ix1)ix1=x;
+        }
+        if(y1<0) continue;
+        s+=ocrGlyph({x0:ix0,y0:y0,x1:ix1,y1:y1},0,Ht).ch;
+      }
+      push(s);
+    }
+    return out;
+  }
+  function extractTicks(comps,key){
+    const ticks=[];
+    for(const g of groupLines(comps)){
+      if(g.items.length>8) continue;
+      const cands=labelCands(g); if(!cands.length) continue;
+      ticks.push({[key]:(g.bbox[key==='px'?'x0':'y0']+g.bbox[key==='px'?'x1':'y1'])/2, cands});
+    }
+    return ticks;
+  }
+  const xTicks=extractTicks(xComps,'px'), yTicks=extractTicks(yComps,'py');
+  if(xTicks.length<2||yTicks.length<2) throw `刻度识别不足（X:${xTicks.length} 个, Y:${yTicks.length} 个），请手动标定`;
+  // RANSAC 线性拟合：抗 OCR 噪声（如标题文字被误当刻度），内点再最小二乘精化
+  // 踩坑（2026-10-21）：精化阶段只能用 RANSAC 的 ±tol 容差带剔点，**不能**再按残差标准差
+  // 自收紧。刻度像素是整数，真实残差就有 0.05~0.3nm，而 2.5*sd 往往只有 0.17nm，
+  // 会把 680/780 这类真实刻度当离群删掉，导致 X 轴端点退化成 380~580。
+  function robustFit(pts,key){
+    if(pts.length<2) return null;
+    // 容差用**像素残差**而非数值残差：OCR 偶尔把 "0.6000" 读成 "6000"，
+    // 若按数值域取 2% 容差会被离群值量级撑爆（vr=6000 → tol=120），拟合全乱。
+    const TOLPX=4;
+    // 每个刻度点带候选值集合，直线由"哪套候选互相共线"决定：
+    // 这样 OCR 读错一位、或小数点被粘连吃掉，只要多数刻度还能共线就能定标
+    const pick=v=>{ let b=null,be=1e9; for(const c of v.cands){ const e=Math.abs(c.v-v.f); if(e<be){be=e;b=c;} } return {c:b,e:be}; };
+    const lineAt=(a,b,px)=>a*px+b;
+    // 同时统计"带小数点的候选"数量：小数点是有物理证据的，10 倍量纲之争靠它决胜
+    const support=(a,b)=>{
+      let n=0, dots=0;
+      for(const t of pts){
+        t.f=lineAt(a,b,t[key]);
+        const p=pick(t);
+        if(p.e<=TOLPX*Math.abs(a)){ n++; if(p.c.attested) dots++; }
+      }
+      return {n, dots};
+    };
+    let best={a:0,b:0,s:0,dots:-1};
+    for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+      const dp=pts[j][key]-pts[i][key];
+      if(Math.abs(dp)<1e-9) continue;
+      for(const ca of pts[i].cands)for(const cb of pts[j].cands){
+        if(ca.v===cb.v) continue;
+        const a=(cb.v-ca.v)/dp, b=ca.v-a*pts[i][key];
+        if(!isFinite(a)||Math.abs(a)<1e-12) continue;
+        const r=support(a,b);
+        if(r.n>best.s||(r.n===best.s&&r.dots>best.dots)) best={a,b,s:r.n,dots:r.dots};
+      }
+    }
+    if(best.s<2) return null;
+    let {a,b}=best, arr=[];
+    for(let it=0;it<3;it++){
+      arr=[];
+      for(const t of pts){
+        t.f=lineAt(a,b,t[key]);
+        const p=pick(t);
+        if(p.e<=TOLPX*Math.abs(a)) arr.push({[key]:t[key], v:p.c.v});
+      }
+      if(arr.length<2) return null;
+      let N=arr.length,sx=0,sy=0,sxx=0,sxy=0;
+      for(const t of arr){ sx+=t[key]; sy+=t.v; sxx+=t[key]*t[key]; sxy+=t[key]*t.v; }
+      const na=(N*sxy-sx*sy)/((N*sxx-sx*sx)||1), nb=(sy-na*sx)/N;
+      if(!isFinite(na)||Math.abs(na)<1e-12) return null;
+      a=na; b=nb;
+    }
+    const my=arr.reduce((s2,t)=>s2+t.v,0)/arr.length;
+    let ss=0,st=0;
+    for(const t of arr){ const e=t.v-(a*t[key]+b); ss+=e*e; st+=(t.v-my)*(t.v-my); }
+    return {a,b,r2:st>0?1-ss/st:1,inl:arr,support:best.s};
+  }
+  const pickEnds=(f,key)=>{
+    const arr=f.inl.slice().sort((p,q)=>p[key]-q[key]);
+    return [arr[0],arr[arr.length-1]];
+  };
+  const fx=robustFit(xTicks,'px'), fy=robustFit(yTicks,'py');
+  // 覆盖率门槛：内点数须达总数一半，否则说明刻度大多不自洽（真正的刻度被漏读/杂点自洽）
+  const covOk=(f,tot)=>!!f&&f.inl.length>=Math.max(2,Math.ceil(tot*0.5));
+  if(!covOk(fx,xTicks.length)||!covOk(fy,yTicks.length)||fx.r2<0.99||fy.r2<0.99)
+    throw `刻度线性度不足（X: ${fx?fx.inl.length+'/'+xTicks.length+' 个刻度 R²='+(fx.r2*100).toFixed(1)+'%':'—'}，`
+      +`Y: ${fy?fy.inl.length+'/'+yTicks.length+' 个刻度 R²='+(fy.r2*100).toFixed(1)+'%':'—'}），请手动标定`;
+  const [tx1,tx2]=pickEnds(fx,'px');
+  // Y 轴端点直接取在"检测到的轴线上下端"，比落在某个刻度上更干净
+  // 再用刻度间距把端点吸附到整刻度（0.2/0.4…），免得显示 -0.005 / 1.199 这种拟合毛刺
+  let stepY=0;
+  {
+    const arr=fy.inl.slice().sort((p,q)=>p.py-q.py), ds=[];
+    for(let i=1;i<arr.length;i++){ const d=Math.abs(arr[i].v-arr[i-1].v); if(d>1e-9) ds.push(d); }
+    if(ds.length) stepY=Math.min(...ds);
+  }
+  const snapY=v=>{
+    if(stepY>0){
+      const q=Math.round(v/stepY);
+      if(Math.abs(v/stepY-q)<0.2) return +(q*stepY).toFixed(4);
+    }
+    return +v.toFixed(3);
+  };
+  const vy1=snapY(fy.a*yA+fy.b), vy2=snapY(fy.a*yTop+fy.b);
+  S.cal.x1={px:tx1.px, py:yA, val:tx1.v};
+  S.cal.x2={px:tx2.px, py:yA, val:tx2.v};
+  S.cal.y2={px:xA, py:yTop, val:vy2};
+  S.cal.y1={px:xA, py:yA,   val:vy1};
+  $('x1val').value=tx1.v; $('x2val').value=tx2.v;
+  $('y1val').value=vy1; $('y2val').value=vy2;
+  S.guides={v:[xA],h:[yA]};
+  updateCalStatus(); render();
+  return `X 轴 ${fx.inl.length}/${xTicks.length} 刻度(R²=${fx.r2.toFixed(4)})、Y 轴 ${fy.inl.length}/${yTicks.length} 刻度(R²=${fy.r2.toFixed(4)})`;
+}
+$('btnAutoCal').onclick=()=>{
+  try{ const msg=autoCalibrate(); toast('自动定标完成：'+msg+'，请核对输入框数值'); }
+  catch(e){ toast(typeof e==='string'?e:'自动定标失败：'+(e.message||e)); }
+};
+
+/* ================= 光谱提取 ================= */
+function buildMask(){
+  const d=S.imgData.data, n=S.iw*S.ih;
+  const mask=new Uint8Array(n);
+  const tol=+$('tol').value, hueMode=$('cbHue').checked;
+  const useBg=$('cbBgUse').checked&&S.bg, pc=S.pick, bg=S.bg;
+  if(!pc) throw '请先拾取曲线颜色';
+  const thRgb=tol*1.732;           // 欧氏距离阈值
+  const thHue=Math.min(tol,90);    // 色相角度阈值
+  for(let i=0;i<n;i++){
+    const r=d[i*4],g=d[i*4+1],b=d[i*4+2];
+    if(useBg){
+      const dr=r-bg.r,dg=g-bg.g,db=b-bg.b;
+      if(dr*dr+dg*dg+db*db<2500) continue;   // 距背景 <50
+    }
+    if(hueMode){
+      const mx=Math.max(r,g,b),mn=Math.min(r,g,b);
+      if(mx===0) continue;
+      const sat=(mx-mn)/mx, v=mx/255;
+      if(sat<0.12||v<0.08) continue;
+      const h=rgbHue(r,g,b); if(h<0) continue;
+      if(hueDist(h,S.pickHue)<=thHue) mask[i]=1;
+    }else{
+      const dr=r-pc.r,dg=g-pc.g,db=b-pc.b;
+      if(dr*dr+dg*dg+db*db<=thRgb*thRgb) mask[i]=1;
+    }
+  }
+  return mask;
+}
+function extract(){
+  if(!S.img) throw '请先载入图片';
+  const c=S.cal;
+  for(const k of ['x1','x2','y1','y2']) if(c[k].px===null) throw '请完成 4 个定标点';
+  if(c.x2.px===c.x1.px||c.y2.py===c.y1.py) throw '定标点重合，请重新定标';
+  const auto=$('extractMode').value==='auto';
+  let mask;
+  if(auto) mask=S.maskA||ensureAutoMask();   // 已生成/已擦除的掩膜优先，避免丢失擦除结果
+  else mask=buildMask();
+  if(!mask) throw '请先生成二值化预览';
+
+  // 兴趣区：提取范围对应的像素列范围（可超出图片则裁剪）
+  const wx=px=>c.x1.val+(px-c.x1.px)*(c.x2.val-c.x1.val)/(c.x2.px-c.x1.px);
+  const pxOfWl=w=>c.x1.px+(w-c.x1.val)*(c.x2.px-c.x1.px)/(c.x2.val-c.x1.val);
+  const wy=py=>c.y1.val+(py-c.y1.py)*(c.y2.val-c.y1.val)/(c.y2.py-c.y1.py);
+
+  const R=S.range;
+  let x0=Math.max(0,Math.floor(pxOfWl(R.min))), x1=Math.min(S.iw-1,Math.ceil(pxOfWl(R.max)));
+  if(x1<=x0){ x0=0; x1=S.iw-1; }
+  // 行范围：略高于最高定标点，略低于最低定标点，避免标题/轴标签干扰
+  const spanY=Math.abs(c.y2.py-c.y1.py);
+  const rowTop=Math.max(0,Math.floor(Math.min(c.y1.py,c.y2.py)-0.15*spanY));
+  const rowBot=Math.min(S.ih-1,Math.ceil(Math.max(c.y1.py,c.y2.py)+0.06*spanY));
+  const mode=$('mode').value, hueMode=$('cbHue').checked, tol=+$('tol').value;
+  const pc=S.pick;
+  const pts=[];
+  for(let x=x0;x<=x1;x++){
+    let sum=0,wsum=0,ymin=Infinity,ymax=-Infinity,cnt=0;
+    for(let y=rowTop;y<=rowBot;y++){
+      if(!mask[y*S.iw+x]) continue;
+      const yy=y+0.5; cnt++;
+      if(yy<ymin)ymin=yy; if(yy>ymax)ymax=yy;
+      let w=1;
+      if(!auto&&!hueMode&&pc){
+        const i=(y*S.iw+x)*4;
+        const dr=S.imgData.data[i]-pc.r,dg=S.imgData.data[i+1]-pc.g,db=S.imgData.data[i+2]-pc.b;
+        const dist=Math.sqrt(dr*dr+dg*dg+db*db);
+        w=1/(1+(dist/(tol*1.732))*(dist/(tol*1.732))*9);
+      }
+      sum+=yy*w; wsum+=w;
+    }
+    if(!cnt) continue;
+    const py=mode==='top'?ymin:mode==='bottom'?ymax:sum/wsum;
+    const wl=wx(x), val=wy(py);
+    if(val>=-0.08) pts.push({wl,val,px:x,py});
+  }
+  if(pts.length<10) throw '有效提取点过少（'+pts.length+'），请检查颜色拾取/容差/取点方式';
+  pts.sort((a,b)=>a.wl-b.wl);
+  return pts;
+}
+function resample(pts){
+  // 线性插值到 提取范围 / 1nm
+  const R=S.range, N=rangeN(R);
+  const out=new Float64Array(N);
+  let j=0;
+  for(let i=0;i<N;i++){
+    const wl=R.min+i;
+    while(j<pts.length-2&&pts[j+1].wl<wl) j++;
+    const a=pts[j], b=pts[Math.min(j+1,pts.length-1)];
+    let v;
+    if(wl<pts[0].wl) v=$('cbZero').checked?0:pts[0].val;
+    else if(wl>pts[pts.length-1].wl) v=$('cbZero').checked?0:pts[pts.length-1].val;
+    else if(b.wl===a.wl) v=a.val;
+    else v=a.val+(b.val-a.val)*(wl-a.wl)/(b.wl-a.wl);
+    out[i]=Math.max(0,v);
+  }
+  if($('cbSmooth').checked){
+    const s=new Float64Array(N);
+    for(let i=0;i<N;i++){
+      let sum=0,c=0;
+      for(let k=-2;k<=2;k++){ const ii=i+k; if(ii>=0&&ii<N){sum+=out[ii];c++;} }
+      s[i]=sum/c;
+    }
+    s.forEach((v,i)=>out[i]=v);
+  }
+  if($('cbNorm').checked){
+    let mx=0; for(let i=0;i<N;i++) if(out[i]>mx)mx=out[i];
+    if(mx>0) for(let i=0;i<N;i++) out[i]/=mx;
+  }
+  return out;
+}
+$('btnExtract').onclick=()=>{
+  try{
+    S.range=readRange(); updateRangeUI();
+    S.raw=extract();
+    S.trace=S.raw.map(p=>({px:p.px,py:p.py}));
+    S.final=resample(S.raw);
+    render();
+    showResult();
+    const N=rangeN(S.range);
+    const maxWl=S.raw.length?S.raw[S.raw.length-1].wl:S.range.min;
+    const cover=maxWl<S.range.max-2?`（图中有效数据仅到 ${maxWl.toFixed(0)} nm，其余按设定补值）`:'';
+    toast(`提取完成：${S.raw.length} 个原始点 → ${N} 个 1nm 数据${cover}`);
+  }catch(err){ toast(typeof err==='string'?err:'提取失败：'+err.message); }
+};
+
+/* ================= 结果重绘 ================= */
+function wl2rgb(w){
+  w=Math.max(380,Math.min(1000,w));
+  if(w>780){                        // 780nm 以上不可见（近红外）：用暗红示意，越远越暗
+    const k=Math.max(0.10,0.30-0.22*(w-780)/220);
+    return [k,k*0.03,k*0.03];
+  }
+  let r=0,g=0,b=0;
+  if(w<440){r=-(w-440)/60;g=0;b=1;}
+  else if(w<490){r=0;g=(w-440)/50;b=1;}
+  else if(w<510){r=0;g=1;b=-(w-510)/20;}
+  else if(w<580){r=(w-510)/70;g=1;b=0;}
+  else if(w<645){r=1;g=-(w-645)/65;b=0;}
+  else{r=1;g=0;b=0;}
+  let f=1;
+  if(w<420) f=0.3+0.7*(w-380)/40;
+  else if(w>700) f=0.3+0.7*(780-w)/80;
+  return [r*f,g*f,b*f];
+}
+function showResult(){
+  $('result').style.display='block';
+  const R=S.range, N=rangeN(R);
+  let peak=R.min,pv=0;
+  for(let i=0;i<N;i++) if(S.final[i]>pv){pv=S.final[i];peak=R.min+i;}
+  $('resSummary').textContent=`共 ${N} 点（${R.min}~${R.max}nm，1nm 间隔）｜ 峰值波长 ≈ ${peak} nm ｜ ${$('cbNorm').checked?'已归一化 (峰值=1)':'未归一化'} ｜ 将鼠标移到图中可查看数值`;
+  drawChart();
+  $('result').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function drawChart(){
+  const cvs=$('chart'), dpr=window.devicePixelRatio||1;
+  const W=cvs.clientWidth,H=430;
+  cvs.width=W*dpr; cvs.height=H*dpr;
+  const g=cvs.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+  const L=64,R=24,T=26,B=52, pw=W-L-R, ph=H-T-B;
+  const RG=S.range, N=rangeN(RG), span=(RG.max-RG.min)||1;
+  const X=wl=>L+(wl-RG.min)/span*pw;
+  const Y=v=>T+ph-(v/1.1)*ph;
+  g.fillStyle='#10151b'; g.fillRect(0,0,W,H);
+  // 网格与主刻度步长随范围自适应（20/50 或 50/100）
+  const minor=span<=400?20:50, major=span<=400?50:100;
+  g.strokeStyle='#1d2630'; g.lineWidth=1;
+  for(let wl=Math.ceil(RG.min/minor)*minor;wl<=RG.max;wl+=minor){ g.beginPath(); g.moveTo(X(wl),T); g.lineTo(X(wl),T+ph); g.stroke(); }
+  for(let v=0;v<=1.001;v+=0.1){ g.beginPath(); g.moveTo(L,Y(v)); g.lineTo(L+pw,Y(v)); g.stroke(); }
+  // 坐标轴
+  g.strokeStyle='#8496a9'; g.lineWidth=1.5;
+  g.beginPath(); g.moveTo(L,T); g.lineTo(L,T+ph); g.lineTo(L+pw,T+ph); g.stroke();
+  // 刻度
+  g.fillStyle='#E8E8E8'; g.font='12px sans-serif'; g.textAlign='center';
+  for(let wl=Math.ceil(RG.min/major)*major;wl<=RG.max;wl+=major){
+    g.beginPath(); g.strokeStyle='#8496a9'; g.moveTo(X(wl),T+ph); g.lineTo(X(wl),T+ph+5); g.stroke();
+    g.fillText(wl,X(wl),T+ph+20);
+  }
+  g.textAlign='right';
+  for(let v=0;v<=1.001;v+=0.2){
+    g.beginPath(); g.strokeStyle='#8496a9'; g.moveTo(L-5,Y(v)); g.lineTo(L,Y(v)); g.stroke();
+    g.fillText(v.toFixed(1),L-9,Y(v)+4);
+  }
+  // 光谱填充（按波长着色，780nm 以上用暗红示意；尾部变暗，模仿示例风格）
+  let mx=1e-6; for(let i=0;i<N;i++) if(S.final[i]>mx) mx=S.final[i];
+  const yBase=Y(0);
+  for(let sx=0;sx<pw;sx++){
+    const wl=RG.min+sx/pw*span;
+    const idx=Math.min(N-1,Math.max(0,Math.round(wl)-RG.min));
+    const v=S.final[idx];
+    if(v<=0) continue;
+    const [r,gg,b]=wl2rgb(wl);
+    const k=0.3+0.7*Math.min(1,v/mx);
+    g.fillStyle=`rgb(${r*k*255|0},${gg*k*255|0},${b*k*255|0})`;
+    const y=Y(v);
+    g.fillRect(L+sx,y,1.5,yBase-y);
+  }
+  // 曲线描边
+  g.strokeStyle='rgba(255,255,255,.78)'; g.lineWidth=1.6; g.beginPath();
+  for(let i=0;i<N;i++){ const x=X(RG.min+i), y=Y(S.final[i]); i?g.lineTo(x,y):g.moveTo(x,y); }
+  g.stroke();
+  // 标题/轴标签
+  g.textAlign='left'; g.font='bold 15px sans-serif'; g.fillStyle='#E8E8E8';
+  g.fillText('相对光谱',L,T-10);
+  g.font='13px sans-serif'; g.textAlign='center';
+  g.fillText('波 长 (nm)',L+pw/2,H-14);
+  g.save(); g.translate(18,T+ph/2); g.rotate(-Math.PI/2); g.fillText('相对强度',0,0); g.restore();
+}
+// 图表悬浮提示
+$('chart').addEventListener('mousemove',e=>{
+  if(!S.final) return;
+  const RG=S.range, span=(RG.max-RG.min)||1;
+  const r=e.target.getBoundingClientRect();
+  const L=64,R=24, pw=r.width-L-R;
+  const wl=Math.round(RG.min+(e.clientX-r.left-L)/pw*span);
+  if(wl<RG.min||wl>RG.max){ $('chartTip').style.display='none'; return; }
+  const tip=$('chartTip');
+  tip.textContent=`${wl} nm : ${S.final[wl-RG.min].toFixed(4)}`;
+  tip.style.display='block';
+});
+
+/* ================= 导出 ================= */
+function csvText(){
+  const RG=S.range, N=rangeN(RG);
+  let s='波长(nm),相对强度\n';
+  for(let i=0;i<N;i++) s+=(RG.min+i)+','+S.final[i].toFixed(5)+'\n';
+  return s;
+}
+function plainText(){
+  let s='';
+  for(let i=0;i<rangeN(S.range);i++) s+=S.final[i].toFixed(5)+'\n';
+  return s;
+}
+$('btnCsv').onclick=()=>{
+  if(!S.final){ toast('请先提取光谱'); return; }
+  const blob=new Blob(['\ufeff'+csvText()],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=`光谱数据_${S.range.min}-${S.range.max}nm_1nm.csv`;
+  a.click(); URL.revokeObjectURL(a.href);
+  toast(`CSV 已导出（${rangeN(S.range)} 行，含表头）`);
+};
+$('btnCopy').onclick=async()=>{
+  if(!S.final){ toast('请先提取光谱'); return; }
+  const text=plainText();   // 仅强度值，无表头
+  try{ await navigator.clipboard.writeText(text); toast(`已复制 ${rangeN(S.range)} 个强度值到剪贴板`); }
+  catch(e){
+    const ta=document.createElement('textarea');
+    ta.value=text; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+    toast('已复制（兼容模式）');
+  }
+};
+
+/* ================= 初始化 ================= */
+window.addEventListener('resize',()=>{ render(); if(S.final&&$('result').style.display!=='none') drawChart(); });
+['wlMin','wlMax'].forEach(id=>{
+  $(id).addEventListener('input',updateRangeUI);
+  $(id).addEventListener('change',updateRangeUI);
+});
+updateRangeUI();
+setTool('pan'); updateCalStatus();
+$('autoOpts').style.display='block';
+$('manualOpts').style.display='none';
+$('sensV').textContent='1.00';
+ctx.font='16px sans-serif'; ctx.fillStyle='#98A4B2'; ctx.textAlign='center';
+ctx.fillText('请载入光谱图片（选择文件 / 拖拽 / Ctrl+V 粘贴）',cvEl.clientWidth/2,cvEl.clientHeight/2);
+</script>
+</body>
+</html>

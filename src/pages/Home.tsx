@@ -1,5 +1,17 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ShieldCheck, FunctionSquare, Gauge, Cpu } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine } from 'lucide-react'
+
+// 独立工具放在 public/tools/，构建后由 Vite 原样复制到站点根。
+// GitHub Pages 的子路径是 /widget/，链接要带首段前缀；自有域名直接用根路径。
+function toolHref(file: string): string {
+  if (typeof window === 'undefined') return `/tools/${file}`
+  const host = window.location.hostname
+  if (host.endsWith('.github.io')) {
+    const first = window.location.pathname.split('/').filter(Boolean)[0] || 'widget'
+    return `/${first}/tools/${file}`
+  }
+  return `/tools/${file}`
+}
 
 const tools = [
   {
@@ -118,6 +130,56 @@ export default function Home() {
               </Link>
             )
           })}
+        </div>
+      </section>
+
+      {/* 独立工具（单文件 HTML，原样发布） */}
+      <section className="py-10 border-t border-border">
+        <div className="flex items-baseline justify-between mb-7">
+          <h2 className="section-title !text-lg">独立工具</h2>
+          <span className="text-xs text-text-muted">单文件离线版 · 新窗口打开</span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <a
+            href={toolHref('color-tolerance.html')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card-surface card-surface-hover group p-6 flex flex-col"
+          >
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
+                <Palette className="w-5 h-5 text-primary-light" />
+              </div>
+              <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
+            </div>
+            <h3 className="text-lg font-semibold text-text-primary mb-1">色容差计算工具</h3>
+            <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
+              SDCM Calculator · 单文件离线
+            </p>
+            <p className="text-sm text-text-secondary leading-relaxed flex-1">
+              支持 CIE 1931 色坐标与 CCT+Duv 两种输入，计算 MacAdam 椭圆及美标 / 欧标色容差。
+            </p>
+          </a>
+          <a
+            href={toolHref('spectrum-extract.html')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card-surface card-surface-hover group p-6 flex flex-col"
+          >
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
+                <ScanLine className="w-5 h-5 text-primary-light" />
+              </div>
+              <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
+            </div>
+            <h3 className="text-lg font-semibold text-text-primary mb-1">光谱数据提取工具</h3>
+            <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
+              Spectrum Digitizer · 单文件离线
+            </p>
+            <p className="text-sm text-text-secondary leading-relaxed flex-1">
+              从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV，全程本地处理。
+            </p>
+          </a>
         </div>
       </section>
 
