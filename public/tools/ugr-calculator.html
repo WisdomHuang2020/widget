@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UGR 灯具眩光值计算器 - CIE 190:2010</title>
+<style>
+:root{
+  --bg:#0f1419; --panel:#171e26; --panel2:#1d2630; --panel3:#233040;
+  --line:#2a3644; --txt:#E8E8E8; --dim:#8496a9;
+  --primary:#00B0F0; --good:#3ddc84; --bad:#ff6b6b; --warn:#FFD24A;
+}
+*{box-sizing:border-box}
+body{font-family:'Segoe UI','Microsoft YaHei',Arial,sans-serif;font-size:14px;
+  color:var(--txt);line-height:1.5;background:var(--bg);margin:0;padding:20px}
+.paper{max-width:1320px;margin:0 auto;background:var(--panel);padding:30px 34px;
+  border-radius:12px;border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.45);position:relative;overflow:hidden}
+.paper::before{content:"";position:absolute;top:0;left:0;right:0;height:15px;
+  background:linear-gradient(135deg,#0891b2 0%,#2563eb 100%)}
+.site-header{display:flex;align-items:center;justify-content:space-between;gap:20px;
+  flex-wrap:wrap;padding:14px 22px;border-radius:12px;
+  background:linear-gradient(90deg,#0e3358 0%,#113e69 45%,#0d2c4c 100%);margin-bottom:20px}
+.site-brand{display:flex;align-items:center;gap:16px;min-width:0}
+.site-icon{flex:0 0 auto;width:46px;height:46px;display:flex;align-items:center;justify-content:center;
+  border-radius:10px;background:linear-gradient(135deg,#7c5cf5,#6a48ef);color:#fff;
+  font-size:24px;font-weight:700;box-shadow:0 2px 10px rgba(114,82,244,.45)}
+.site-titles h1{margin:0;font-size:24px;line-height:1.25;color:#E8E8E8}
+.site-titles h1 span{color:#FFD24A}
+.header-info{color:var(--dim);font-size:13px;margin:4px 0 0}
+.site-badge{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:7px 14px;
+  border-radius:999px;background:rgba(4,12,22,.45);border:1px solid rgba(232,232,232,.14);
+  color:#E8E8E8;font-size:13px;white-space:nowrap}
+.site-badge-dot{width:8px;height:8px;border-radius:50%;background:var(--good);
+  box-shadow:0 0 8px var(--good)}
+h2{font-size:19px;color:var(--txt);margin:22px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;color:var(--txt);margin:0 0 8px}
+.input-section{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:18px}
+.input-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.input-header h2{margin:0;border:none;padding:0}
+textarea{width:100%;height:132px;resize:vertical;background:#0c1218;color:var(--txt);
+  border:1px solid var(--line);border-radius:8px;padding:12px;font-family:Consolas,'Courier New',monospace;
+  font-size:12px;line-height:1.45}
+textarea::placeholder{color:var(--dim);opacity:1}
+.input-group{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+button,.lib-load-btn{background:var(--panel3);color:var(--txt);border:1px solid var(--line);
+  border-radius:7px;padding:9px 15px;font-size:13px;cursor:pointer;transition:.15s;display:inline-block}
+button:hover,.lib-load-btn:hover{background:#2c3c4e;border-color:#3d5871}
+button:disabled{opacity:.45;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#0891b2,#2563eb)!important;border:none!important;
+  color:#fff!important;font-weight:600;padding:9px 22px!important}
+.btn-primary:hover{filter:brightness(1.12)}
+input[type=number],input[type=text]{background:#0c1218;color:var(--txt);border:1px solid var(--line);
+  border-radius:7px;padding:9px 11px;font-size:13px;width:110px}
+label.field{color:var(--dim);font-size:13px;display:flex;align-items:center;gap:7px}
+.status{margin-top:10px;font-size:13px;color:var(--dim);min-height:20px}
+.status.ok{color:var(--good)} .status.err{color:var(--bad)}
+.info-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(188px,1fr));gap:10px;margin-top:12px}
+.info-card{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 13px}
+.info-card .k{color:var(--dim);font-size:12px}
+.info-card .v{color:var(--txt);font-size:15px;font-weight:600;margin-top:3px;word-break:break-all}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.card .t{color:var(--dim);font-size:12px}
+.card .n{font-size:32px;font-weight:700;color:var(--primary);margin:6px 0 2px}
+.card .s{font-size:12px;color:var(--dim)}
+.card.hero{background:linear-gradient(135deg,#103a52,#123a63);border-color:#1c5c7d}
+.card.hero .n{color:#FFD24A}
+.verdict{margin-top:12px;padding:12px 16px;border-radius:8px;font-size:15px;font-weight:600;text-align:center}
+.verdict.pass{background:rgba(61,220,132,.12);border:1px solid rgba(61,220,132,.4);color:var(--good)}
+.verdict.fail{background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:var(--bad)}
+.table-wrap{overflow-x:auto;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px}
+table{border-collapse:collapse;font-family:Consolas,'Courier New',monospace;font-size:12px;white-space:nowrap;margin:4px auto}
+td,th{border:1px solid #3a4b5c;padding:4px 9px;text-align:center;color:var(--txt)}
+th{background:#1b2b3a;color:var(--dim);font-weight:600}
+td.label{text-align:left;color:var(--dim)}
+.group-label{vertical-align:middle;text-align:center;font-weight:600;color:var(--dim);background:#1b2b3a}
+td.hl{background:rgba(0,176,240,.16);color:#8fe3ff;font-weight:700}
+td.hl2{background:rgba(255,210,74,.16);color:#FFD24A;font-weight:700}
+.note{color:var(--dim);font-size:12px;margin:8px 0 0;line-height:1.6}
+.footer{margin-top:26px;padding-top:14px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;text-align:center}
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);background:#1d3a4d;
+  color:#fff;padding:10px 18px;border-radius:8px;border:1px solid #2b6a87;font-size:13px;
+  opacity:0;pointer-events:none;transition:.25s;z-index:99}
+.toast.show{opacity:1}
+@media(max-width:900px){.paper{padding:18px}.site-titles h1{font-size:19px}}
+@page{size:A4 portrait;margin:9mm}
+@media print{
+  html,body{background:#fff!important;color:#000!important;padding:0;margin:0;font-size:10px}
+  .paper{box-shadow:none;border:none;max-width:none;width:100%;padding:0;margin:0}
+  .site-header{background:#16324a!important;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:8px 14px}
+  .site-titles h1{font-size:17px}
+  .site-badge,.input-section,.footer,.toast,textarea,.lib-load-btn,button,#iesFile{display:none!important}
+  h2{font-size:13px;margin:12px 0 6px}
+  .info-grid{gap:5px}
+  .info-card{padding:5px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .info-card .k{font-size:9px}.info-card .v{font-size:11px}
+  .cards{gap:6px}
+  .card{padding:6px 8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .card .t,.card .s{font-size:9px}.card .n{font-size:18px;margin:2px 0}
+  .verdict{padding:6px 10px;font-size:11px;margin-top:8px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  /* UGR 表格：压缩字号与内边距、允许表头换行，缩放到 A4 竖向整页 */
+  .table-wrap{overflow:visible!important;border:none;background:#fff;padding:0;margin:0}
+  table{font-size:7px!important;white-space:normal!important;width:100%!important;margin:0!important;
+        table-layout:auto;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  td,th{padding:1px 3px!important;border-color:#888;color:#000!important;line-height:1.15;background:#fff!important}
+  td.label,th.label{white-space:normal!important;
+        word-break:break-word;overflow-wrap:anywhere}
+  .group-label{color:#000!important;background:#fff!important}
+  /* 仅 DLC 两格保留高亮底色，其余表格背景全白 */
+  td.hl,td.hl2{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  td.hl{background:rgba(0,176,240,.16)!important;color:#00607a!important}
+  td.hl2{background:rgba(255,210,74,.16)!important;color:#8a5a00!important}
+  thead{display:table-header-group}
+  tr{page-break-inside:avoid;break-inside:avoid}
+  .note{font-size:8px;margin-top:5px;color:#333!important;background:#fff!important}
+}
+</style>
+</head>
+<body>
+<div class="paper">
+  <div class="site-header">
+    <div class="site-brand">
+      <div class="site-icon">U</div>
+      <div class="site-titles">
+        <h1>UGR <span>灯具眩光值计算器</span></h1>
+        <div class="header-info">CIE 190:2010 目录法 &nbsp;•&nbsp; 支持 IES LM-63 光度文件 &nbsp;•&nbsp; v1.0</div>
+      </div>
+    </div>
+    <div class="site-badge"><span class="site-badge-dot"></span>完全离线 · 无需联网</div>
+  </div>
+
+  <div class="input-section">
+    <div class="input-header">
+      <h2>输入 IES 光度数据</h2>
+      <div class="input-group" style="margin-top:0">
+        <label class="lib-load-btn">加载 .IES 文件<input type="file" id="iesFile" accept=".ies,.txt" hidden></label>
+        <button onclick="loadDemo()">加载示例</button>
+        <button onclick="document.getElementById('iesText').value='';document.getElementById('status').textContent=''">清空</button>
+      </div>
+    </div>
+    <textarea id="iesText" placeholder="点击“加载 .IES 文件”选择文件，或把完整的 IES LM-63 文本粘贴到这里。
+
+程序会读取：
+  • TILT 及 13 位索引字段（光强乘数、发光面尺寸、功率）
+  • 垂直角与水平角列表
+  • 各角度组合下的光强值（cd）"></textarea>
+    <div class="input-group">
+      <label class="field">发光面宽 W（m）<input type="number" id="ovW" min="0" step="0.001" placeholder="取 IES 字段"></label>
+      <label class="field">长 L（m）<input type="number" id="ovL" min="0" step="0.001" placeholder="取 IES 字段"></label>
+      <label class="field">圆形直径 Ø（m）<input type="number" id="ovDia" min="0" step="0.001" placeholder="取 IES 负值绝对值"></label>
+      <span class="note" style="margin:0">IES 第 8 位为负数 → 圆形，按直径 Ø 计算面积（πr²）；为正数 → 长方形，按宽×长计算。留空则自动读取 IES 字段；也可手工覆盖（直径优先，其次宽/长）。</span>
+    </div>
+    <div class="input-group">
+      <button onclick="calculate()" class="btn-primary" id="calcBtn">计算 UGR</button>
+      <button onclick="exportCSV()" id="csvBtn" disabled>导出 CSV</button>
+      <button onclick="copyTable()" id="copyBtn" disabled>复制到剪贴板</button>
+      <button onclick="window.print()" id="printBtn" disabled>打印 / 存为 PDF</button>
+    </div>
+    <div class="status" id="status">请加载或粘贴 IES 文件。</div>
+  </div>
+
+  <div id="info" style="display:none">
+    <h2>IES 文件信息</h2>
+    <div class="info-grid" id="infoGrid"></div>
+  </div>
+
+  <div id="result" style="display:none">
+    <h2>CIE 190:2010 计算结果 &nbsp;<span style="font-size:12px;font-weight:400;color:var(--dim)">H = 2 m · S/H = 1 · 观察者眼高 1.2 m · 顶/墙/地反射率 0.70/0.50/0.20</span></h2>
+    <div class="cards" id="cards"></div>
+    <div class="verdict" id="verdict"></div>
+    <h2>完整 UGR 表格</h2>
+    <div class="table-wrap" id="tableWrap"></div>
+    <p class="note">S/H = 1.0 · 19 种房间尺寸 × 5 种反射率组合 × 横向 / 纵向观察方向。
+      高亮单元格为 4H × 8H、70/50/20（DLC 报告条件）。UGR 值保留一位小数。</p>
+  </div>
+
+  <div class="footer">离线 UGR 计算器 · CIE 117:1995 公式 · CIE 190:2010 数表 · 所有数据均在本机计算，不会上传</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===== numeric tables exported from the Python reference implementation ===== */
+const GUTH_TABLE = [[1.0,1.26,1.53,1.9,2.35,2.86,3.5,4.2,5.0,6.0,7.0,8.1,9.25,10.35,11.7,13.15,14.7,16.2,null,null],[1.05,1.22,1.46,1.8,2.2,2.75,3.4,4.1,4.8,5.8,6.8,8.0,9.1,10.3,11.6,13.0,14.6,16.1,null,null],[1.12,1.3,1.5,1.8,2.2,2.66,3.18,3.88,4.6,5.5,6.5,7.6,8.75,9.85,11.2,12.7,14.0,15.7,null,null],[1.22,1.38,1.6,1.97,2.25,2.7,3.25,3.9,4.6,5.45,6.45,7.4,8.4,9.5,10.85,12.1,13.7,15.0,null,null],[1.32,1.47,1.7,1.96,2.35,2.8,3.3,3.9,4.6,5.4,6.4,7.3,8.3,9.4,10.6,11.9,13.2,14.6,16.0,null],[1.43,1.6,1.82,2.1,2.48,2.91,3.4,3.98,4.7,5.5,6.4,7.3,8.3,9.4,10.5,11.75,13.0,14.4,15.7,null],[1.55,1.72,1.98,2.3,2.65,3.1,3.6,4.1,4.8,5.5,6.4,7.35,8.4,9.4,10.5,11.7,13.0,14.1,15.4,null],[1.7,1.88,2.12,2.48,2.87,3.3,3.78,4.3,4.88,5.6,6.5,7.4,8.5,9.5,10.5,11.7,12.85,14.0,15.2,null],[1.82,2.0,2.32,2.7,3.08,3.5,3.92,4.5,5.1,5.75,6.6,7.5,8.6,9.5,10.6,11.75,12.8,14.0,15.1,null],[1.96,2.2,2.54,2.9,3.3,3.7,4.2,4.75,5.3,6.0,6.75,7.7,8.7,9.65,10.75,11.8,12.9,14.0,15.0,16.0],[2.11,2.4,2.75,3.1,3.5,3.91,4.4,5.0,5.6,6.2,7.0,7.9,8.8,9.75,10.8,11.9,12.95,14.0,15.0,16.0],[2.3,2.55,2.92,3.3,3.72,4.2,4.7,5.25,5.8,6.55,7.2,8.15,9.0,9.9,10.95,12.0,13.0,14.0,15.0,16.0],[2.4,2.75,3.12,3.5,3.9,4.35,4.85,5.5,6.05,6.7,7.5,8.3,9.2,10.0,11.02,12.1,13.1,14.0,15.0,16.0],[2.55,2.9,3.3,3.7,4.2,4.65,5.2,5.7,6.3,7.0,7.7,8.55,9.35,10.2,11.2,12.25,13.2,14.0,15.0,16.0],[2.7,3.1,3.5,3.9,4.35,4.85,5.35,5.85,6.5,7.25,8.0,8.7,9.5,10.4,11.4,12.4,13.25,14.05,15.0,16.0],[2.85,3.15,3.65,4.1,4.55,5.0,5.5,6.2,6.8,7.5,8.2,8.85,9.7,10.55,11.5,12.5,13.3,14.05,15.02,16.0],[2.95,3.4,3.8,4.25,4.75,5.2,5.75,6.3,7.0,7.65,8.4,9.0,9.8,10.8,11.75,12.6,13.4,14.2,15.1,16.0],[3.1,3.55,4.0,4.5,4.9,5.4,5.95,6.5,7.2,7.8,8.5,9.2,10.0,10.85,11.85,12.75,13.45,14.2,15.1,16.0],[3.25,3.7,4.2,4.65,5.1,5.6,6.1,6.75,7.4,8.0,8.65,9.35,10.1,11.0,11.9,12.8,13.5,14.2,15.1,16.0],[3.43,3.86,4.3,4.75,5.2,5.7,6.3,6.9,7.5,8.17,8.8,9.5,10.2,11.0,12.0,12.82,13.55,14.2,15.1,16.0],[3.5,4.0,4.5,4.9,5.35,5.8,6.4,7.1,7.7,8.3,8.9,9.6,10.4,11.1,12.0,12.85,13.6,14.3,15.1,16.0],[3.6,4.17,4.65,5.05,5.5,6.0,6.6,7.2,7.82,8.45,9.0,9.75,10.5,11.2,12.1,12.9,13.7,14.35,15.1,16.0],[3.75,4.25,4.72,5.2,5.6,6.1,6.7,7.35,8.0,8.55,9.15,9.85,10.6,11.3,12.1,12.9,13.7,14.4,15.15,16.0],[3.85,4.35,4.8,5.25,5.7,6.22,6.8,7.4,8.1,8.65,9.3,9.9,10.7,11.4,12.2,12.95,13.7,14.4,15.2,16.0],[3.95,4.4,4.9,5.35,5.8,6.3,6.9,7.5,8.2,8.8,9.4,10.0,10.8,11.5,12.25,13.0,13.75,14.45,15.2,16.0],[4.0,4.5,4.96,5.4,5.85,6.4,6.95,7.55,8.25,8.85,9.5,10.05,10.85,11.55,12.3,13.0,13.8,14.5,15.25,16.0],[4.07,4.55,5.05,5.47,5.95,6.46,7.0,7.65,8.35,8.95,9.55,10.1,10.9,11.6,12.32,13.0,13.8,14.5,15.25,16.0],[4.1,4.6,5.1,5.53,6.0,6.5,7.5,7.7,8.4,9.0,9.6,10.16,10.92,11.63,12.35,13.0,13.8,14.5,15.25,16.0],[4.15,4.62,5.15,5.56,6.05,6.55,7.08,7.73,8.45,9.05,9.65,10.2,10.95,11.65,12.35,13.0,13.8,14.5,15.25,16.0],[4.2,4.65,5.17,5.6,6.07,6.57,7.12,7.75,8.5,9.1,9.7,10.23,10.95,11.65,12.35,13.0,13.8,14.5,15.25,16.0],[4.22,4.67,5.2,5.65,6.12,6.6,7.15,7.8,8.55,9.12,9.7,10.23,10.95,11.65,12.35,13.0,13.8,14.5,15.25,16.0]];
+const FGL = {"1.0":[0.69,0.109,0.085,-0.016],"1.2":[0.578,0.2,0.127,-0.018],"1.33":[0.528,0.218,0.17,-0.017],"1.5":[0.485,0.215,0.222,-0.012],"1.6":[0.466,0.207,0.249,-0.006],"1.71":[0.448,0.198,0.272,0.005],"2.0":[0.338,0.257,0.351,-0.018],"2.4":[0.296,0.203,0.449,-0.006],"2.67":[0.28,0.165,0.499,0.006],"3.0":[0.264,0.125,0.541,0.027],"3.43":[0.248,0.058,0.628,0.032],"4.0":[0.239,-0.012,0.69,0.058],"4.8":[0.232,-0.084,0.74,0.098]};
+const FT = {"70/50/20":[[0.22,0.422,0.646],[0.199,0.376,0.571],[0.187,0.351,0.531],[0.174,0.322,0.488],[0.167,0.307,0.466],[0.16,0.29,0.443],[0.187,0.351,0.531],[0.158,0.295,0.439],[0.142,0.265,0.389],[0.124,0.23,0.335],[0.115,0.211,0.307],[0.105,0.19,0.279],[0.115,0.211,0.307],[0.094,0.175,0.247],[0.083,0.155,0.215],[0.071,0.133,0.183],[0.105,0.19,0.279],[0.083,0.153,0.216],[0.071,0.133,0.183]],"70/30/20":[[0.188,0.217,0.553],[0.173,0.196,0.497],[0.164,0.184,0.465],[0.154,0.171,0.432],[0.149,0.164,0.415],[0.143,0.156,0.397],[0.164,0.184,0.465],[0.142,0.159,0.393],[0.129,0.144,0.351],[0.114,0.127,0.307],[0.106,0.117,0.283],[0.098,0.106,0.259],[0.106,0.117,0.283],[0.088,0.098,0.231],[0.078,0.088,0.203],[0.067,0.076,0.174],[0.098,0.106,0.259],[0.078,0.086,0.204],[0.067,0.076,0.174]],"50/50/20":[[0.198,0.38,0.445],[0.178,0.338,0.393],[0.166,0.314,0.365],[0.154,0.287,0.335],[0.147,0.273,0.32],[0.141,0.257,0.304],[0.166,0.314,0.364],[0.14,0.263,0.301],[0.125,0.235,0.267],[0.108,0.204,0.23],[0.1,0.187,0.211],[0.091,0.167,0.191],[0.1,0.187,0.211],[0.081,0.154,0.169],[0.071,0.137,0.147],[0.061,0.117,0.125],[0.091,0.167,0.191],[0.071,0.134,0.148],[0.061,0.117,0.125]],"50/30/20":[[0.172,0.198,0.386],[0.157,0.179,0.346],[0.148,0.167,0.324],[0.138,0.155,0.301],[0.133,0.147,0.288],[0.128,0.14,0.276],[0.148,0.167,0.324],[0.126,0.143,0.272],[0.114,0.129,0.244],[0.1,0.113,0.212],[0.093,0.104,0.196],[0.085,0.094,0.179],[0.093,0.104,0.196],[0.076,0.087,0.158],[0.067,0.078,0.14],[0.058,0.067,0.12],[0.085,0.094,0.179],[0.068,0.077,0.14],[0.058,0.067,0.12]],"30/30/20":[[0.157,0.181,0.227],[0.141,0.162,0.203],[0.132,0.151,0.19],[0.123,0.139,0.176],[0.118,0.132,0.169],[0.113,0.124,0.161],[0.132,0.151,0.19],[0.112,0.128,0.159],[0.1,0.115,0.142],[0.087,0.101,0.124],[0.081,0.092,0.114],[0.074,0.083,0.104],[0.081,0.092,0.114],[0.066,0.077,0.092],[0.058,0.069,0.081],[0.049,0.059,0.069],[0.074,0.083,0.104],[0.058,0.067,0.081],[0.049,0.059,0.069]]};
+const ROOMS = [[2,2],[2,3],[2,4],[2,6],[2,8],[2,12],[4,2],[4,3],[4,4],[4,6],[4,8],[4,12],[8,4],[8,6],[8,8],[8,12],[12,4],[12,6],[12,8]];
+const ROOM_K = [1.0,1.2,1.33,1.5,1.6,1.71,1.33,1.71,2.0,2.4,2.67,3.0,2.67,3.43,4.0,4.8,3.0,4.0,4.8];
+const REFL = ["70/50/20","70/30/20","50/50/20","50/30/20","30/30/20"];
+
+/* ===== constants ===== */
+var H_MOUNT=2.0, SHR=1.0, TR_MAX=3.0, GAMMA_MAX=85.0;
+var lastTable=null, lastMeta=null;
+
+/* ===== IES parsing ===== */
+function tokens(s){ return s.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g)||[]; }
+function parseIES(text){
+  text=text.replace(/\r/g,'');
+  var lines=text.split('\n'), idx=-1;
+  for(var i=0;i<lines.length;i++){
+    if(/^\s*TILT\s*=/i.test(lines[i])){
+      if(/TILT\s*=\s*NONE/i.test(lines[i])) idx=i+1;
+      else throw new Error('不支持 TILT=INCLUDE，请导出 TILT=NONE 的 IES 文件。');
+      break;
+    }
+  }
+  if(idx<0){
+    for(var j=0;j<lines.length;j++){
+      if(/^\s*1\s+-1\s+1\s+\d+\s+\d+\s+[12]\s/.test(lines[j])){ idx=j; break; }
+    }
+  }
+  if(idx<0) throw new Error('找不到 IES 索引区（TILT=NONE）。');
+  var fields=[], li=idx;
+  while(fields.length<13 && li<lines.length){
+    var tk=tokens(lines[li]);
+    for(var k=0;k<tk.length;k++) fields.push(Number(tk[k]));
+    li++;
+  }
+  if(fields.length<13) throw new Error('IES 索引区 13 位字段不完整。');
+  fields=fields.slice(0,13);
+  var nv=Math.round(fields[3]), nh=Math.round(fields[4]);
+  if(!(nv>0&&nh>0)) throw new Error('IES 索引区中的角度数量无效。');
+  var v=[],c=[];
+  while(v.length<nv && li<lines.length){
+    var tv=tokens(lines[li]); for(var a=0;a<tv.length;a++) v.push(Number(tv[a])); li++;
+  }
+  while(c.length<nh && li<lines.length){
+    var tc=tokens(lines[li]); for(var b=0;b<tc.length;b++) c.push(Number(tc[b])); li++;
+  }
+  if(v.length<nv||c.length<nh) throw new Error('角度列表数量少于索引区声明的数量。');
+  var data=[];
+  while(li<lines.length){
+    var td=tokens(lines[li]); for(var d=0;d<td.length;d++) data.push(Number(td[d])); li++;
+  }
+  if(data.length<nh*nv) throw new Error('光强数据不完整：实际 '+data.length+' 个，应为 '+(nh*nv)+' 个。');
+  var mult=fields[2], I=[];
+  for(var h=0;h<nh;h++){
+    var row=[];
+    for(var g=0;g<nv;g++) row.push(data[h*nv+g]*mult);
+    I.push(row);
+  }
+  return {fields:fields, v:v.slice(0,nv), c:c.slice(0,nh), I:I,
+          dataCount:data.length};
+}
+
+/* ===== Guth position index (CIE 117 Table 4.1), bilinear interpolation ===== */
+function guthP(hR,tR){
+  hR=Math.abs(hR); tR=Math.abs(tR);
+  if(hR>1.90||tR>3.00) return null;
+  var c0=Math.min(Math.floor(hR*10),18), c1=Math.min(c0+1,19);
+  var r0=Math.min(Math.floor(tR*10),29), r1=Math.min(r0+1,30);
+  var q=[GUTH_TABLE[r0][c0],GUTH_TABLE[r0][c1],GUTH_TABLE[r1][c0],GUTH_TABLE[r1][c1]];
+  for(var i=0;i<4;i++) if(q[i]===null||!isFinite(q[i])) return null;
+  var fh=hR*10-c0, ft=tR*10-r0;
+  return (q[0]*(1-fh)+q[1]*fh)*(1-ft)+(q[2]*(1-fh)+q[3]*fh)*ft;
+}
+function findAxis(axis,value){
+  if(value<=axis[0]) return [0,1,0];
+  if(value>=axis[axis.length-1]) return [axis.length-2,axis.length-1,1];
+  var j=axis.length-2;
+  for(var i=0;i<axis.length;i++){ if(axis[i]<=value) j=Math.min(i,axis.length-2); }
+  return [j,j+1,(value-axis[j])/(axis[j+1]-axis[j])];
+}
+function interpolateIntensity(I,cGrid,gGrid,cDeg,gDeg){
+  if(gDeg>gGrid[gGrid.length-1]) return 0;
+  cDeg=((cDeg%360)+360)%360;
+  var g=Math.min(Math.max(gDeg,gGrid[0]),gGrid[gGrid.length-1]);
+  var gx=findAxis(gGrid,g), cx=findAxis(cGrid,cDeg);
+  var g0=gx[0],g1=gx[1],fg=gx[2], c0=cx[0],c1=cx[1],fc=cx[2];
+  var v00=I[c0][g0],v01=I[c0][g1],v10=I[c1][g0],v11=I[c1][g1];
+  return (v00*(1-fc)+v10*fc)*(1-fg)+(v01*(1-fc)+v11*fc)*fg;
+}
+function sum(a){ var s=0; for(var i=0;i<a.length;i++) s+=a[i]; return s; }
+
+/* ===== zonal flux & room utilisation factors ===== */
+function zonalData(ies){
+  var mids=[],g;
+  for(g=5;g<=175;g+=10) mids.push(g);
+  var perC=[];
+  for(var ci=0;ci<ies.c.length;ci++){
+    var vals=[];
+    for(var mi=0;mi<mids.length;mi++)
+      vals.push(mids[mi]<=90?interpolateIntensity(ies.I,ies.c,ies.v,ies.c[ci],mids[mi]):0);
+    perC.push(vals);
+  }
+  var w=new Array(ies.c.length).fill(1);
+  if(w.length>1){ w[0]=0.5; w[w.length-1]=0.5; }
+  var ws=sum(w), iAvg=[];
+  for(var m=0;m<mids.length;m++){
+    var acc=0; for(var q=0;q<perC.length;q++) acc+=perC[q][m]*w[q];
+    iAvg.push(acc/ws);
+  }
+  var zonal=[];
+  for(var z=0;z<mids.length;z++)
+    zonal.push(iAvg[z]*2*Math.PI*Math.sin(mids[z]*Math.PI/180)*(10*Math.PI/180));
+  var flux=sum(zonal), gd=zonal.slice(0,9);
+  return {flux:flux, rdlo:sum(gd)/flux,
+          p1:sum(gd.slice(0,4))+0.130*gd[4],
+          p2:sum(gd.slice(0,6)),
+          p3:sum(gd.slice(0,7))+0.547*gd[7],
+          p4:sum(gd)};
+}
+function fglFor(roomIdx){
+  var k=String(Number(ROOM_K[roomIdx]));
+  if(FGL[k]) return FGL[k];
+  var keys=Object.keys(FGL), best=keys[0], bd=1e9;
+  for(var i=0;i<keys.length;i++){
+    var d=Math.abs(Number(keys[i])-ROOM_K[roomIdx]);
+    if(d<bd){bd=d;best=keys[i];}
+  }
+  return FGL[best];
+}
+function gridPositions(xDimH,yDimH){
+  var s=SHR*H_MOUNT, nx=Math.round(xDimH*H_MOUNT/s/2), tHalf=[];
+  for(var i=0;i<nx;i++) tHalf.push((i+0.5)*s);
+  var t=tHalf.slice().reverse().concat(tHalf);
+  var ny=Math.round(yDimH*H_MOUNT/s), r=[];
+  for(var j=0;j<ny;j++) r.push((j+0.5)*s);
+  return {t:t,r:r};
+}
+function lbForRoom(z,roomIdx,refl){
+  var f=fglFor(roomIdx);
+  var phiZl=z.p1*f[0]+z.p2*f[1]+z.p3*f[2]+z.p4*f[3];
+  var fdf=phiZl/z.flux, fdw=z.rdlo-fdf;
+  var xy=ROOMS[roomIdx], gr=gridPositions(xy[0],xy[1]);
+  var n=gr.t.length*gr.r.length;
+  var aw=2*H_MOUNT*(xy[0]*H_MOUNT+xy[1]*H_MOUNT);
+  var b=z.flux*n/aw, fc=FT[refl][roomIdx];
+  var fuw=fdf*fc[0]+fdw*fc[1];
+  return b*fuw/Math.PI;
+}
+function ugrForRoom(ies,area,x,y,orientation,lb){
+  var gr=gridPositions(x,y), total=0, valid=0, contrib=0;
+  for(var a=0;a<gr.t.length;a++){
+    var t=Math.abs(gr.t[a]);
+    for(var b=0;b<gr.r.length;b++){
+      var r=gr.r[b]; total++;
+      var tr=t/r; if(tr>TR_MAX) continue;
+      var horiz=Math.hypot(t,r), slant=Math.hypot(horiz,H_MOUNT);
+      var gamma=Math.atan2(horiz,H_MOUNT)*180/Math.PI;
+      if(gamma>GAMMA_MAX) continue;
+      var theta=Math.atan2(t,r)*180/Math.PI;
+      var cDeg=(orientation==='crosswise')?theta:(90-theta);
+      var p=guthP(H_MOUNT/r,tr); if(p===null) continue;
+      var cd=interpolateIntensity(ies.I,ies.c,ies.v,cDeg,gamma);
+      var ap=area*Math.cos(gamma*Math.PI/180);
+      if(cd<=0||ap<=0) continue;
+      var lum=cd/ap, omega=ap/(slant*slant);
+      contrib+=lum*lum*omega/(p*p); valid++;
+    }
+  }
+  return {ugr:8*Math.log10(0.25/lb*contrib), total:total, valid:valid};
+}
+
+/* ===== main calculation ===== */
+function calculate(){
+  var status=document.getElementById('status');
+  status.className='status'; status.textContent='正在解析 IES 文件…';
+  var text=document.getElementById('iesText').value.trim();
+  if(!text){ status.className='status err'; status.textContent='请先加载或粘贴 IES 文件。'; return; }
+  var ies;
+  try{ ies=parseIES(text); }
+  catch(e){ status.className='status err'; status.textContent='IES 解析失败：'+e.message; return; }
+  try{
+    var f=ies.fields;
+    // IES 第8位为负 → 圆形发光面（直径 = |f[7]|）；为正 → 长方形（宽×长）
+    var rawW=Number(f[7]), rawL=Number(f[8]);
+    var isCircle=rawW<0;
+    var w=Math.abs(rawW), l=Math.abs(rawL);
+    var ow=parseFloat(document.getElementById('ovW').value);
+    var ol=parseFloat(document.getElementById('ovL').value);
+    var od=parseFloat(document.getElementById('ovDia').value);
+    var hasOverride=(!isNaN(ow)&&ow>0)||(!isNaN(ol)&&ol>0);
+    if(!isNaN(ow)&&ow>0) w=ow;
+    if(!isNaN(ol)&&ol>0) l=ol;
+    // 手工输入宽/高 → 视为长方形（覆盖 IES 的圆形判定）；直径输入优先，填了就按圆形算
+    if(hasOverride) isCircle=false;
+    if(!isNaN(od)&&od>0){ isCircle=true; w=od; }
+    var area=isCircle ? (Math.PI*(w/2)*(w/2)) : (w*l);
+    var shapeName=isCircle?'圆形':'长方形';
+    if(!(area>0)) throw new Error('发光面面积必须大于 0。');
+    status.textContent='正在积分光通量并生成 CIE 190 数表…';
+
+    var z=zonalData(ies), table=[];
+    for(var ri=0;ri<ROOMS.length;ri++){
+      var row={x:ROOMS[ri][0],y:ROOMS[ri][1],cells:{}};
+      for(var k=0;k<REFL.length;k++){
+        var lb=lbForRoom(z,ri,REFL[k]);
+        row.cells[REFL[k]]={lb:lb};
+        for(var oi=0;oi<2;oi++){
+          var orient=(oi===0?'c':'e');
+          var res=ugrForRoom(ies,area,row.x,row.y,orient==='c'?'crosswise':'endwise',lb);
+          row.cells[REFL[k]][orient]=res.ugr;
+        }
+      }
+      table.push(row);
+    }
+    var dlc=table[10].cells['70/50/20'];  // 4H x 8H
+    var report=Math.max(dlc.c,dlc.e);
+    var firsts=[],allSame=true;
+    for(var ci=0;ci<ies.c.length;ci++) firsts.push(ies.I[ci][0]);
+    for(var fi=1;fi<firsts.length;fi++) if(Math.abs(firsts[fi]-firsts[0])>0.01) allSame=false;
+
+    renderInfo(ies,w,l,area,z,isCircle,shapeName);
+    renderResult(table,report,dlc);
+    lastTable=table;
+    lastMeta={file:(document.getElementById('iesFile').files[0]||{}).name||'粘贴文本',
+              area:area,w:w,l:l,report:report,cross:dlc.c,end:dlc.e,flux:z.flux};
+    ['csvBtn','copyBtn','printBtn'].forEach(function(id){document.getElementById(id).disabled=false;});
+    status.className='status ok';
+    status.textContent='计算完成。DLC 条件（4H×8H，70/50/20）：横向 '+dlc.c.toFixed(2)+
+      '，纵向 '+dlc.e.toFixed(2)+' → 报告 UGR '+report.toFixed(1)+
+      (report<=19?'  ✔ 满足 UGR ≤ 19':'  ✘ 超过 UGR ≤ 19');
+  }catch(e){
+    status.className='status err'; status.textContent='计算出错：'+e.message;
+    console.error(e);
+  }
+}
+function renderInfo(ies,w,l,area,z,isCircle,shapeName){
+  var f=ies.fields;
+  var vStep=ies.v.length>1?(ies.v[1]-ies.v[0]):0;
+  var hStep=ies.c.length>1?(ies.c[1]-ies.c[0]):0;
+  var maxI=0; for(var c=0;c<ies.I.length;c++) for(var g=0;g<ies.I[c].length;g++) maxI=Math.max(maxI,ies.I[c][g]);
+  var items=[
+    ['光源数量',f[0]],['光通量字段',f[1]],['光强乘数',f[2]],
+    ['垂直角',ies.v.length+' 个（'+ies.v[0]+'–'+ies.v[ies.v.length-1]+'°，步长 '+vStep+'°）'],
+    ['水平角',ies.c.length+' 个（步长 '+hStep+'°）'],
+    ['配光类型',f[5]+(Number(f[5])===1?'  Type C 强定向':Number(f[5])===2?'  Type B 半定向':'  Type A 全向')],
+    ['尺寸单位',Number(f[6])===2?'公制（m）':'英制（ft）'],
+    ['发光面',shapeName+(isCircle?('（Ø '+w.toFixed(3)+' m）'):('（'+w.toFixed(3)+' × '+l.toFixed(3)+' m）'))+'　A = '+area.toFixed(4)+' m²'],
+    ['额定功率',f[12]+' W'],['峰值光强',maxI.toFixed(1)+' cd'],
+    ['积分光通量',z.flux.toFixed(1)+' lm'],['光强数据',ies.dataCount+' 个 = '+ies.c.length+'×'+ies.v.length]
+  ];
+  document.getElementById('infoGrid').innerHTML=items.map(function(x){
+    return '<div class="info-card"><div class="k">'+x[0]+'</div><div class="v">'+x[1]+'</div></div>';
+  }).join('');
+  document.getElementById('info').style.display='block';
+}
+function renderResult(table,report,dlc){
+  var rows=[['4H × 8H · 横向',table[10].cells['70/50/20'].c],
+            ['4H × 8H · 纵向',table[10].cells['70/50/20'].e],
+            ['8H × 4H · 横向',table[12].cells['70/50/20'].c],
+            ['8H × 4H · 纵向',table[12].cells['70/50/20'].e]];
+  var html='<div class="card hero"><div class="t">报告 UGR（DLC）</div><div class="n">'+
+    report.toFixed(1)+'</div><div class="s">4H×8H · 70/50/20 · 取横向/纵向较大值</div></div>';
+  rows.forEach(function(r){
+    html+='<div class="card"><div class="t">'+r[0]+'</div><div class="n">'+r[1].toFixed(2)+
+      '</div><div class="s">70/50/20</div></div>';
+  });
+  document.getElementById('cards').innerHTML=html;
+  var v=document.getElementById('verdict');
+  if(report<=19){ v.className='verdict pass'; v.textContent='✔ UGR '+report.toFixed(1)+' ≤ 19 — 满足办公室 / 教室常用限值'; }
+  else { v.className='verdict fail'; v.textContent='✘ UGR '+report.toFixed(1)+' > 19 — 超过办公室 / 教室常用限值'; }
+
+  var hdr='<thead><tr><th rowspan="4"></th><th colspan="2" class="label">反射系数 / Reflectances</th><th colspan="5">横向观察 Viewed crosswise</th><th colspan="5">纵向观察 Viewed endwise</th></tr>';
+  hdr+='<tr><td class="label" colspan="2">顶棚 / 顶腔 Ceiling / cavity</td>';
+  hdr+=['0.7','0.7','0.5','0.5','0.3','0.7','0.7','0.5','0.5','0.3'].map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr>';
+  hdr+='<tr><td class="label" colspan="2">墙面 Walls</td>';
+  hdr+=['0.5','0.3','0.5','0.3','0.3','0.5','0.3','0.5','0.3','0.3'].map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr>';
+  hdr+='<tr><td class="label" colspan="2">工作面 Working plane</td>';
+  hdr+=['0.2','0.2','0.2','0.2','0.2','0.2','0.2','0.2','0.2','0.2'].map(function(x){return '<td>'+x+'</td>';}).join('')+'</tr></thead><tbody>';
+  var out=hdr;
+  var lastX=null;
+  table.forEach(function(r,ri){
+    var xl=(r.x!==lastX)?('x = '+r.x+'H'):''; lastX=r.x;
+    var yl=(r.x===2&&r.y===2)?('y = 2H'):(r.y+'H');
+    var cells='';
+    // 只高亮 DLC 报告条件：4H×8H、反射率 70/50/20 的横向与纵向两个值
+    var isDlc=(r.x===4 && r.y===8);
+    REFL.forEach(function(k,ki){ cells+='<td'+((isDlc&&ki===0)?' class="hl"':'')+'>'+r.cells[k].c.toFixed(1)+'</td>'; });
+    REFL.forEach(function(k,ki){ cells+='<td'+((isDlc&&ki===0)?' class="hl2"':'')+'>'+r.cells[k].e.toFixed(1)+'</td>'; });
+    // 第1列从第5行（首个数据行）起跨所有数据行合并，放置"房间尺寸 Room dimensions"
+    var dimCell=(ri===0)?('<td class="group-label" rowspan="'+table.length+'">房间尺寸<br>Room dimensions</td>'):'';
+    out+='<tr>'+dimCell+'<td class="label">'+xl+'</td><td class="label">'+yl+'</td>'+cells+'</tr>';
+  });
+  out+='</tbody>';
+  document.getElementById('tableWrap').innerHTML='<table>'+out+'</table>';
+  document.getElementById('result').style.display='block';
+}
+
+/* ===== export helpers ===== */
+function exportCSV(){
+  if(!lastTable) return;
+  var lines=[['x/H','y/H'].concat(REFL.map(function(k){return k+' 横向'}),REFL.map(function(k){return k+' 纵向'}))];
+  lastTable.forEach(function(r){
+    var row=[r.x,r.y];
+    REFL.forEach(function(k){row.push(r.cells[k].c.toFixed(2));});
+    REFL.forEach(function(k){row.push(r.cells[k].e.toFixed(2));});
+    lines.push(row);
+  });
+  var csv='\ufeff'+lines.map(function(r){return r.join(',');}).join('\r\n');
+  var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='UGR_table_'+(lastMeta&&lastMeta.file?lastMeta.file.replace(/\.[^.]+$/,''):'IES')+'.csv';
+  a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  toast('CSV 已保存');
+}
+function copyTable(){
+  if(!lastTable) return;
+  var lines=[['x/H','y/H'].concat(REFL.map(function(k){return k+' 横向'}),REFL.map(function(k){return k+' 纵向'}))];
+  lastTable.forEach(function(r){
+    var row=[r.x,r.y];
+    REFL.forEach(function(k){row.push(r.cells[k].c.toFixed(1));});
+    REFL.forEach(function(k){row.push(r.cells[k].e.toFixed(1));});
+    lines.push(row);
+  });
+  var txt=lines.map(function(r){return r.join('\t');}).join('\n');
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){toast('已复制到剪贴板');});
+  } else {
+    var ta=document.createElement('textarea'); ta.value=txt; document.body.appendChild(ta);
+    ta.select(); document.execCommand('copy'); document.body.removeChild(ta); toast('已复制到剪贴板');
+  }
+}
+function toast(msg){
+  var el=document.getElementById('toast'); el.textContent=msg; el.className='toast show';
+  setTimeout(function(){el.className='toast';},1800);
+}
+/* ===== file input & demo ===== */
+document.getElementById('iesFile').addEventListener('change',function(e){
+  var file=e.target.files[0]; if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(ev){
+    document.getElementById('iesText').value=ev.target.result;
+    document.getElementById('status').className='status';
+    document.getElementById('status').textContent='已加载 '+file.name+'（'+file.size+' 字节），点击“计算 UGR”开始。';
+  };
+  reader.readAsText(file);
+});
+
+var DEMO = "IESNA:LM-63-2002\n[TEST] \n[TESTLAB] SEASTAR\n[TESTDATE] 28 May 2025\n[ISSUEDATE] 2025-05-29 10:49:29\n[NEARFIELD] \n[LAMPPOSITION] 0,0\n[OTHER] EVERFINE GO-2000A_V1 SYSTEM\n[MANUFAC]   \n[LUMINAIRE]    \nTILT=NONE\n1 -1 1 46 9 1 2 -0.140 -0.140 0.000\n1.000 1 15.5735\n0.0    2.0    4.0    6.0    8.0    10.0   12.0   14.0   16.0   18.0   \n 20.0   22.0   24.0   26.0   28.0   30.0   32.0   34.0   36.0   38.0   \n 40.0   42.0   44.0   46.0   48.0   50.0   52.0   54.0   56.0   58.0   \n 60.0   62.0   64.0   66.0   68.0   70.0   72.0   74.0   76.0   78.0   \n 80.0   82.0   84.0   86.0   88.0   90.0   \n0.0    45.0   90.0   135.0  180.0  225.0  270.0  315.0  360.0  \n2182.3\t2175\t2166.4\t2150.2\t2123.2\t2097.8\t2068.6\t2034.2\t1993.18\t1953.06\t\n\t1912.4\t1868.24\t1812.94\t1756.68\t1690.4\t1610.8\t1514.18\t1401.88\t1272.42\t1135.76\n\t997.62\t867.92\t743.3\t625.52\t510.34\t390.64\t295.8\t229.18\t192.618\t174.924\n\t161.924\t152.462\t142.666\t132.376\t121.558\t110.618\t99.726\t88.358\t77.128\t65.968\n\t54.682\t43.338\t32.058\t20.67\t9.4818\t0.11326\t\t\t\t\n2182.3\t2180.8\t2172.2\t2158\t2145.2\t2123.2\t2098\t2066.6\t2028.6\t1979.2\t\n\t1922.9\t1860.12\t1793.62\t1729.4\t1658.74\t1580.3\t1484.04\t1364.94\t1235.86\t1108.8\n\t993.08\t870.38\t747.72\t618.52\t486.24\t367.42\t282.94\t228.48\t195.596\t178.574\n\t164.926\t155.124\t145.046\t134.544\t123.768\t112.89\t101.686\t90.57\t79.252\t67.998\n\t56.56\t45.204\t33.808\t22.286\t10.998\t0.36612\t\t\t\t\n2182.3\t2181\t2176.8\t2167.6\t2153.2\t2134\t2109.8\t2072\t2031.8\t1978.92\t\n\t1915.14\t1848.88\t1780.44\t1713.7\t1645.32\t1570.66\t1476.94\t1358.9\t1238.6\t1102.16\n\t966.32\t830.4\t706.5\t587.08\t449.02\t357.32\t282.48\t220.86\t194.598\t177.392\n\t164.138\t154.438\t144.454\t134.044\t123.276\t112.284\t101.124\t90.052\t78.87\t67.694\n\t56.434\t45.022\t33.602\t22.212\t10.9216\t0.70894\t\t\t\t\n2182.3\t2182.2\t2177\t2169.4\t2152.8\t2130\t2098.8\t2056.6\t2008.8\t1952.98\t\n\t1892.7\t1833.2\t1769.82\t1702.8\t1634.12\t1555.88\t1459.86\t1333.88\t1192.48\t1057.32\n\t918.82\t803.04\t681.72\t546.3\t428.28\t337.18\t274.46\t211.92\t190.664\t173.82\n\t161.762\t152.136\t141.99\t131.624\t120.88\t109.964\t98.906\t87.818\t76.682\t65.406\n\t54.248\t42.984\t31.578\t20.16\t8.9684\t0.37474\t\t\t\t\n2182.3\t2180.2\t2177.4\t2165.6\t2149.6\t2124.2\t2092.6\t2053.2\t2006.8\t1952.22\t\n\t1883.28\t1813.76\t1748.1\t1683.34\t1621.18\t1546.16\t1438.42\t1319.34\t1194.62\t1070.72\n\t938.7\t811.82\t683.88\t551.9\t420.16\t324.4\t252.04\t213.36\t189.272\t172.376\n\t160.86\t150.782\t140.598\t130.012\t119.134\t108.116\t97.092\t85.866\t74.696\t63.508\n\t52.114\t40.726\t29.298\t17.8282\t6.6318\t0.33106\t\t\t\t\n2182.3\t2181.2\t2173.2\t2156.4\t2136.6\t2112\t2079.8\t2037.6\t1989.9\t1938.38\t\n\t1884.54\t1830.78\t1774.02\t1701.64\t1626.14\t1539.98\t1429.26\t1298.54\t1173.14\t1045.5\n\t919.7\t798.02\t681.64\t572.54\t462.92\t361.36\t285.3\t209.38\t187.64\t171.314\n\t159.994\t149.834\t139.524\t128.762\t117.862\t106.724\t95.518\t84.112\t72.874\t61.674\n\t50.402\t39.048\t27.674\t16.312\t5.1612\t0.32886\t\t\t\t\n2182.3\t2175.8\t2167.4\t2148.8\t2124.4\t2100.6\t2071.6\t2039.6\t2003.8\t1960.7\t\n\t1910.32\t1850.18\t1788.3\t1720\t1645.84\t1561.48\t1466.86\t1341.64\t1205.34\t1087.62\n\t960.2\t828.4\t682.28\t553.74\t430.32\t319.96\t263.2\t206.6\t185.04\t169.484\n\t158.686\t149.034\t138.88\t128.19\t117.348\t106.14\t94.906\t83.758\t72.602\t61.352\n\t50.134\t38.856\t27.564\t16.2468\t5.2156\t0\t\t\t\t\n2182.3\t2179.2\t2165.6\t2149\t2123.8\t2099\t2073.2\t2044.4\t2014.8\t1977.06\t\n\t1925.64\t1869.38\t1809.34\t1745.7\t1673.72\t1590.16\t1501.96\t1388.06\t1252.26\t1127.66\n\t997.24\t854.48\t733.62\t585.52\t441.54\t346.66\t256.18\t208.56\t186.182\t170.068\n\t159.16\t149.942\t140.048\t129.672\t118.998\t107.898\t96.94\t85.794\t74.618\t63.416\n\t52.23\t40.928\t29.63\t18.2698\t7.1208\t0\t\t\t\t\n2182.3\t2175\t2166.4\t2150.2\t2123.2\t2097.8\t2068.6\t2034.2\t1993.18\t1953.06\t\n\t1912.4\t1868.24\t1812.94\t1756.68\t1690.4\t1610.8\t1514.18\t1401.88\t1272.42\t1135.76\n\t997.62\t867.92\t743.3\t625.52\t510.34\t390.64\t295.8\t229.18\t192.618\t174.924\n\t161.924\t152.462\t142.666\t132.376\t121.558\t110.618\t99.726\t88.358\t77.128\t65.968\n\t54.682\t43.338\t32.058\t20.67\t9.4818\t0.11326\t\t\t\t\n";
+function loadDemo(){
+  document.getElementById('iesText').value=DEMO;
+  document.getElementById('ovW').value='';
+  document.getElementById('ovL').value='';
+  document.getElementById('ovDia').value='';
+  document.getElementById('status').className='status';
+  document.getElementById('status').textContent='已载入示例 IES，点击“计算 UGR”即可。该文件发光面字段为负值，将按圆形（Ø 0.140 m）计算面积。';
+}
+</script>
+</body>
+</html>

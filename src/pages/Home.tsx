@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
 
 const tools = [
@@ -128,7 +128,7 @@ export default function Home() {
           <h2 className="section-title !text-lg">独立工具</h2>
           <span className="text-xs text-text-muted">单文件离线版 · 新窗口打开</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           <a
             href={toolHref('color-tolerance.html')}
             target="_blank"
@@ -167,6 +167,26 @@ export default function Home() {
             </p>
             <p className="text-sm text-text-secondary leading-relaxed flex-1">
               从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV，全程本地处理。
+            </p>
+          </a>
+          <a
+            href={toolHref('ugr-calculator.html')}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="card-surface card-surface-hover group p-6 flex flex-col"
+          >
+            <div className="flex items-start justify-between mb-4">
+              <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
+                <Lightbulb className="w-5 h-5 text-primary-light" />
+              </div>
+              <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
+            </div>
+            <h3 className="text-lg font-semibold text-text-primary mb-1">UGR 灯具眩光值计算器</h3>
+            <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
+              UGR Calculator · 单文件离线
+            </p>
+            <p className="text-sm text-text-secondary leading-relaxed flex-1">
+              读取 IES LM-63 光度文件，按 CIE 190:2010 目录法生成 19 种房间尺寸的完整 UGR 数表并导出 CSV。
             </p>
           </a>
         </div>
