@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom'
 import { Waves, BatteryCharging, ArrowRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
+import ToolCard from '../components/ToolCard'
 
 const tools = [
   {
-    path: '/phase',
+    to: '/phase',
     icon: Waves,
     title: '切相调压计算器',
     subtitle: 'Phase-Controlled Voltage',
@@ -12,12 +13,36 @@ const tools = [
     tags: ['调光', '晶闸管', 'RMS 积分'],
   },
   {
-    path: '/battery',
+    to: '/battery',
     icon: BatteryCharging,
     title: '锂电池续航与充电时间',
     subtitle: 'Battery Life & Charge Time',
     desc: '按电池、功耗、使用模式与充电参数四组输入，估算低功耗产品的综合续航与实际充电时间，并逐步展开中间量。',
     tags: ['电池选型', '待机功耗', 'CC/CV'],
+  },
+]
+
+const standaloneTools = [
+  {
+    href: toolHref('color-tolerance.html'),
+    icon: Palette,
+    title: '色容差计算工具',
+    subtitle: 'SDCM Calculator · 单文件离线',
+    desc: '支持 CIE 1931 色坐标与 CCT+Duv 两种输入，计算 MacAdam 椭圆及美标 / 欧标色容差。',
+  },
+  {
+    href: toolHref('spectrum-extract.html'),
+    icon: ScanLine,
+    title: '光谱数据提取工具',
+    subtitle: 'Spectrum Digitizer · 单文件离线',
+    desc: '从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV，全程本地处理。',
+  },
+  {
+    href: toolHref('ugr-calculator.html'),
+    icon: Lightbulb,
+    title: 'UGR 灯具眩光值计算器',
+    subtitle: 'UGR Calculator · 单文件离线',
+    desc: '读取 IES LM-63 光度文件，按 CIE 190:2010 目录法生成 19 种房间尺寸的完整 UGR 数表并导出 CSV。',
   },
 ]
 
@@ -87,38 +112,9 @@ export default function Home() {
           <span className="text-xs text-text-muted">共 {tools.length} 项 · 另有 3 款独立工具</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {tools.map((t) => {
-            const Icon = t.icon
-            return (
-              <Link
-                key={t.path}
-                to={t.path}
-                className="card-surface card-surface-hover group p-6 flex flex-col"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-primary-light" />
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
-                </div>
-                <h3 className="text-lg font-semibold text-text-primary mb-1">{t.title}</h3>
-                <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
-                  {t.subtitle}
-                </p>
-                <p className="text-sm text-text-secondary leading-relaxed flex-1">{t.desc}</p>
-                <div className="flex flex-wrap gap-1.5 mt-4">
-                  {t.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="px-2 py-0.5 rounded text-[11px] bg-surface-elevated border border-border text-text-muted"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              </Link>
-            )
-          })}
+          {tools.map((t) => (
+            <ToolCard key={t.to} {...t} />
+          ))}
         </div>
       </section>
 
@@ -129,66 +125,9 @@ export default function Home() {
           <span className="text-xs text-text-muted">单文件离线版 · 新窗口打开</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <a
-            href={toolHref('color-tolerance.html')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="card-surface card-surface-hover group p-6 flex flex-col"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
-                <Palette className="w-5 h-5 text-primary-light" />
-              </div>
-              <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h3 className="text-lg font-semibold text-text-primary mb-1">色容差计算工具</h3>
-            <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
-              SDCM Calculator · 单文件离线
-            </p>
-            <p className="text-sm text-text-secondary leading-relaxed flex-1">
-              支持 CIE 1931 色坐标与 CCT+Duv 两种输入，计算 MacAdam 椭圆及美标 / 欧标色容差。
-            </p>
-          </a>
-          <a
-            href={toolHref('spectrum-extract.html')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="card-surface card-surface-hover group p-6 flex flex-col"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
-                <ScanLine className="w-5 h-5 text-primary-light" />
-              </div>
-              <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h3 className="text-lg font-semibold text-text-primary mb-1">光谱数据提取工具</h3>
-            <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
-              Spectrum Digitizer · 单文件离线
-            </p>
-            <p className="text-sm text-text-secondary leading-relaxed flex-1">
-              从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV，全程本地处理。
-            </p>
-          </a>
-          <a
-            href={toolHref('ugr-calculator.html')}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="card-surface card-surface-hover group p-6 flex flex-col"
-          >
-            <div className="flex items-start justify-between mb-4">
-              <div className="w-11 h-11 rounded-lg bg-primary-dark/50 border border-primary-light/25 flex items-center justify-center">
-                <Lightbulb className="w-5 h-5 text-primary-light" />
-              </div>
-              <ArrowRight className="w-5 h-5 text-text-muted group-hover:text-primary-light group-hover:translate-x-0.5 transition-all" />
-            </div>
-            <h3 className="text-lg font-semibold text-text-primary mb-1">UGR 灯具眩光值计算器</h3>
-            <p className="text-[11px] text-text-muted font-mono uppercase tracking-wider mb-3">
-              UGR Calculator · 单文件离线
-            </p>
-            <p className="text-sm text-text-secondary leading-relaxed flex-1">
-              读取 IES LM-63 光度文件，按 CIE 190:2010 目录法生成 19 种房间尺寸的完整 UGR 数表并导出 CSV。
-            </p>
-          </a>
+          {standaloneTools.map((t) => (
+            <ToolCard key={t.href} {...t} />
+          ))}
         </div>
       </section>
 

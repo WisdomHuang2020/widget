@@ -1,7 +1,14 @@
-import { useState, type FormEvent } from 'react'
-import { MessageSquare, Send, CheckCircle2, AlertTriangle, Loader2, ShieldCheck, Paperclip, X } from 'lucide-react'
+import { useState, useEffect, type FormEvent, type ClipboardEvent } from 'react'
+import { MessageSquare, Send, CheckCircle2, AlertTriangle, Loader2, ShieldCheck, Paperclip, X, History } from 'lucide-react'
 import SectionCard from '../components/SectionCard'
 import { submitFeedback, fileToPayload, ApiError } from '../lib/api'
+import {
+  loadDraft,
+  saveTextDraft,
+  saveFilesDraft,
+  clearDraft,
+  fileFromRecord,
+} from '../lib/feedbackDraft'
 
 const PAGE_OPTIONS = [
   '首页',
@@ -20,24 +27,67 @@ const MAX_LEN = 4000
 const MAX_FILES = 3
 const MAX_FILE_MB = 2
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,application/pdf,text/plain,text/csv'
+/** ACCEPT 的集合形式：粘贴进来的文件绕过了 <input accept>，得在这里再拦一道。 */
+const ACCEPT_SET = new Set(ACCEPT.split(',').map((s) => s.trim()))
+
+/** 粘贴进来的截图常叫 "image.png"，起个能按时间认出来的名字。 */
+function timestampName(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
+}
 
 export default function Feedback() {
-  const [page, setPage] = useState(PAGE_OPTIONS[0])
-  const [content, setContent] = useState('')
-  const [contact, setContact] = useState('')
+  // 草稿在首次渲染就地恢复，避免"先空一下再填上"的闪烁。
+  // useState 的惰性初始化只跑一次，所以 loadDraft() 全程只解析一回。
+  const [draft] = useState(loadDraft)
+  const [page, setPage] = useState(draft?.page || PAGE_OPTIONS[0])
+  const [content, setContent] = useState(draft?.content || '')
+  const [contact, setContact] = useState(draft?.contact || '')
   const [honeypot, setHoneypot] = useState('')
-  const [files, setFiles] = useState<File[]>([])
+  const [files, setFiles] = useState<File[]>(() =>
+    (draft?.files ?? []).map(fileFromRecord).filter((f): f is File => !!f),
+  )
   const [fileErr, setFileErr] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(false)
+  const [restored, setRestored] = useState(
+    () => !!draft && !!(draft.content || draft.contact || draft.files.length),
+  )
+  const [filesSaved, setFilesSaved] = useState(true)
+
+  // 文字每次输入即落盘：不加防抖，保证读者切走前最后一次敲的字一定存得下。
+  useEffect(() => {
+    saveTextDraft({ page, content, contact })
+  }, [page, content, contact])
+
+  // 附件异步转 base64 再落盘；存不下时如实标出，不假装保住了。
+  useEffect(() => {
+    let alive = true
+    void saveFilesDraft(files).then((ok) => {
+      if (alive) setFilesSaved(ok)
+    })
+    return () => {
+      alive = false
+    }
+  }, [files])
 
   const tooShort = content.trim().length > 0 && content.trim().length < MIN_LEN
 
-  function handleFiles(list: FileList | null) {
+  /** 校验 + 合并附件。文件选择器与粘贴截图共用这一条路径。 */
+  function addFiles(picked: File[]) {
     setFileErr('')
-    if (!list || list.length === 0) return
-    const merged = [...files, ...Array.from(list)]
+    if (picked.length === 0) return
+
+    // 粘贴绕过 <input accept>，必须自己按白名单拒掉
+    const badType = picked.find((f) => f.type && !ACCEPT_SET.has(f.type))
+    if (badType) {
+      setFileErr(`「${badType.name || '该文件'}」类型不支持。支持 PNG / JPEG / WebP / GIF / PDF / TXT / CSV。`)
+      return
+    }
+
+    const merged = [...files, ...picked]
     if (merged.length > MAX_FILES) {
       setFileErr(`最多 ${MAX_FILES} 个附件。`)
       return
@@ -48,11 +98,48 @@ export default function Feedback() {
       return
     }
     setFiles(merged)
+    setRestored(false)
+  }
+
+  function handleFiles(list: FileList | null) {
+    if (!list || list.length === 0) return
+    addFiles(Array.from(list))
+  }
+
+  /**
+   * Ctrl+V 直接把截图贴进留言区。
+   * 剪贴板里有图就当附件收下并拦掉默认粘贴；没有图就让它照常粘贴文字，
+   * 免得读者想贴一段日志却被我们吞掉。
+   */
+  function handlePaste(e: ClipboardEvent<HTMLElement>) {
+    const items = e.clipboardData?.items
+    if (!items) return
+    const images: File[] = []
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i]
+      if (it.kind === 'file' && it.type.startsWith('image/')) {
+        const f = it.getAsFile()
+        if (f) images.push(f)
+      }
+    }
+    if (images.length === 0) return
+    e.preventDefault()
+    // 剪贴板里的图常常叫 "image.png" 甚至没有名字，起个能认出的时间戳名
+    const stamp = timestampName()
+    addFiles(
+      images.map((f, i) => {
+        const ext = (f.type.split('/')[1] || 'png').replace('jpeg', 'jpg')
+        return new File([f], `截图-${stamp}${images.length > 1 ? `-${i + 1}` : ''}.${ext}`, {
+          type: f.type,
+        })
+      }),
+    )
   }
 
   function removeFile(i: number) {
     setFiles(files.filter((_, j) => j !== i))
     setFileErr('')
+    setRestored(false)
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -79,6 +166,10 @@ export default function Feedback() {
       setContact('')
       setFiles([])
       setFileErr('')
+      setRestored(false)
+      setFilesSaved(true)
+      // 提交成功即作废草稿，别让下一条留言从上一条的残留文字开始
+      clearDraft()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : '网络异常，提交未成功，请稍后再试。')
     } finally {
@@ -130,7 +221,16 @@ export default function Feedback() {
       </div>
 
       <SectionCard title="填写反馈">
-        <form onSubmit={handleSubmit} className="space-y-5">
+        {restored && (
+          <div className="mb-5 p-3 rounded-md bg-primary-dark/25 border border-primary-light/25 flex gap-2.5">
+            <History className="w-4 h-4 text-primary-light shrink-0 mt-0.5" />
+            <p className="text-xs text-text-secondary leading-relaxed">
+              已恢复上次未提交的内容（保存在你自己的浏览器里，7 天后自动清除）。
+              不需要的话直接删掉即可。
+            </p>
+          </div>
+        )}
+        <form onSubmit={handleSubmit} onPaste={handlePaste} className="space-y-5">
           <div>
             <label htmlFor="fb-page" className="block text-xs font-medium text-text-secondary mb-1.5">
               涉及页面
@@ -214,8 +314,15 @@ export default function Feedback() {
               className="block w-full text-xs text-text-secondary file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-border file:bg-surface-elevated file:px-3 file:py-1.5 file:text-xs file:text-text-secondary hover:file:border-primary-light hover:file:text-primary-light"
             />
             <p className="text-[11px] text-text-muted mt-1.5 leading-relaxed">
-              支持 PNG / JPEG / WebP / GIF / PDF / TXT / CSV。截图比文字更能说明问题，但请只截相关区域。
+              支持 PNG / JPEG / WebP / GIF / PDF / TXT / CSV。<strong className="text-text-secondary">截图后按 Ctrl+V 可直接粘贴进来</strong>，
+              不用先存成文件。截图比文字更能说明问题，但请只截相关区域。
             </p>
+
+            {!filesSaved && files.length > 0 && (
+              <p className="text-[11px] text-accent mt-1.5 leading-relaxed">
+                附件较大，未能随草稿一起保存在本地；离开本页后可能需要重新添加。文字内容已保存。
+              </p>
+            )}
 
             {files.length > 0 && (
               <ul className="mt-2 space-y-1">

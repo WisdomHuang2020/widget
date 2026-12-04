@@ -496,6 +496,14 @@ export default function Admin() {
           {items.map((m) => (
             <article
               key={m.id}
+              onClick={(e) => {
+                // 点卡片任意处即「我看过了」，自动标已读。
+                // 但落在按钮/链接上的点击不抢——那些控件有自己的意图（归档/删除/下载），
+                // 自动已读插一手会跟它们抢同一条状态、互相覆盖。
+                if ((e.target as HTMLElement).closest('button, a')) return
+                if (m.status !== 'new' || busyId) return
+                void handleStatus(m.id, 'read')
+              }}
               className={`card-surface p-4 sm:p-5 ${
                 m.status === 'new' ? 'border-l-2 border-l-primary-light' : ''
               }`}
@@ -564,6 +572,19 @@ export default function Admin() {
                   >
                     <MailCheck className="w-3.5 h-3.5" />
                     标记已读
+                  </button>
+                )}
+                {/* 改回未读：看过但暂时没空处理的，可以先退回去当提醒。
+                    后端 PATCH 本就接受 status='new'（与「取消归档」同一条路），
+                    入口站的未读角标会随之重新亮起。 */}
+                {m.status === 'read' && (
+                  <button
+                    onClick={() => void handleStatus(m.id, 'new')}
+                    disabled={busyId === m.id}
+                    className="flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-medium text-text-secondary border border-border hover:text-accent hover:border-accent/50 disabled:opacity-40 transition-colors"
+                  >
+                    <Mail className="w-3.5 h-3.5" />
+                    标记未读
                   </button>
                 )}
                 {m.status !== 'archived' && (
