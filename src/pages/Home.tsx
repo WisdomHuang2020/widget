@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
 import ToolCard from '../components/ToolCard'
 
@@ -101,6 +101,23 @@ export default function Home() {
             >
               锂电池续航估算 <ArrowRight className="w-4 h-4" />
             </Link>
+          </div>
+          {/* Hero 文案列出 5 款工具，这里补齐另外 3 款的入口，避免只有 2 个按钮自相矛盾。
+              次级链接不抢主 CTA 的视觉重量，外链统一开新窗口。 */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-muted">
+            <span>独立工具：</span>
+            {standaloneTools.map((t) => (
+              <a
+                key={t.href}
+                href={t.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={t.title}
+                className="inline-flex items-center gap-1 text-text-secondary hover:text-primary-light transition-colors"
+              >
+                {t.title} <ArrowUpRight className="w-3 h-3" />
+              </a>
+            ))}
           </div>
         </div>
       </section>
