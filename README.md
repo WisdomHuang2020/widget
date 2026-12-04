@@ -21,6 +21,7 @@
 
 三款独立工具是原样发布的单文件 HTML，放在 `public/tools/`，不经过 React 路由；
 在 GitHub Pages 兜底站上 URL 前缀为 `/widget/tools/`。
+界面配色已与主站对齐（深墨 teal + 琥珀强调），但仍为零依赖单文件，不加载任何外部资源。
 
 ## 技术栈
 
