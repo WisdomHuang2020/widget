@@ -79,7 +79,7 @@ Power Widget
 |---|---|---|
 | 图标 | Waves / BatteryCharging | Palette / ScanLine / Lightbulb |
 | 标题 | 切相调压计算器 / 锂电池续航与充电时间 | 色容差计算工具 / 光谱数据提取工具 / UGR 灯具眩光值计算器 |
-| 副标题 | 英文小写字阶 | 英文小写字阶 + `单文件离线` |
+| 副标题 | 英文小写字阶 | 英文小写字阶 |
 | 描述 | 公式与用途说明 | 用途与数据边界说明 |
 | 标签 | 3 个工程标签 | 无标签 |
 | 跳转 | 站内路由 | 新窗口打开 |
@@ -88,9 +88,9 @@ Power Widget
 
 | 工具 | 顶部条 | 主要区块 |
 |---|---|---|
-| 色容差 | 青绿渐变标题条、版本 `1.0.1`、右侧 `Offline · No Network Required` | 输入卡、基本参数 / 美标 SDCM / 欧标 SDCM 三卡、SDCM 模式表、CIE 色度图 |
-| 光谱提取 | 青绿渐变标题条、版本 `1.1`、右侧 `离线可用 · 无需联网` | 左侧三步控制栏（载入图片、坐标轴标定、曲线提取）、右侧棋盘透明画布 |
-| UGR | 青绿渐变标题条、版本 `1.0`、右侧 `完全离线 · 无需联网` | IES 输入区、操作按钮组、IES 文件信息网格、CIE 190:2010 计算结果网格 |
+| 色容差 | 青绿渐变标题条、版本 `1.0.1`、右侧返回入口与风格下拉 | 输入卡、基本参数 / 美标 SDCM / 欧标 SDCM 三卡、SDCM 模式表、CIE 色度图 |
+| 光谱提取 | 青绿渐变标题条、版本 `1.1`、右侧返回入口与风格下拉 | 左侧三步控制栏（载入图片、坐标轴标定、曲线提取）、右侧棋盘透明画布 |
+| UGR | 青绿渐变标题条、版本 `1.0`、右侧返回入口与风格下拉 | IES 输入区、操作按钮组、IES 文件信息网格、CIE 190:2010 计算结果网格 |
 
 三款工具页头右侧统一增加：
 
@@ -127,7 +127,7 @@ Power Widget
 | `--color-primary-dark` | `#134e4a` | 图标底、徽标底 |
 | `--color-accent` | `#f59e0b` | 提示强调、工具标题第二词 |
 | `--color-accent-light` | `#fbbf24` | 强调悬浮态 |
-| `--color-success` | `#22c55e` | 通过 / 离线状态点 |
+| `--color-success` | `#22c55e` | 通过 / 正常状态 |
 | `--color-danger` | `#ef4444` | 失败 / 超限 |
 | `--font-sans` | `Inter, system-ui, sans-serif` | 全局字体 |
 | `--font-mono` | `JetBrains Mono, monospace` | 数字、英文副标题 |
@@ -184,7 +184,7 @@ Power Widget
 | 导航项 active | `text-primary-light bg-primary-dark/30` |
 | Hero 标签圆点 | `animate-pulse` |
 | 主题切换 | 即时覆盖 CSS 变量，无重排 |
-| 独立工具 | `target="_blank" rel="noopener noreferrer"`，保留离线单文件行为 |
+| 独立工具 | `target="_blank" rel="noopener noreferrer"`，保留单文件 HTML 行为 |
 | 版本徽标 | Header / Footer / About 共用 `__APP_VERSION__`，禁止硬编码 |
 
 禁止新增未经确认的动效、弹窗或自动跳转。

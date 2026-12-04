@@ -27,21 +27,21 @@ const standaloneTools = [
     href: toolHref('color-tolerance.html'),
     icon: Palette,
     title: '色容差计算工具',
-    subtitle: 'SDCM Calculator · 单文件离线',
+    subtitle: 'SDCM Calculator',
     desc: '支持 CIE 1931 色坐标与 CCT+Duv 两种输入，计算 MacAdam 椭圆及美标 / 欧标色容差。',
   },
   {
     href: toolHref('spectrum-extract.html'),
     icon: ScanLine,
     title: '光谱数据提取工具',
-    subtitle: 'Spectrum Digitizer · 单文件离线',
+    subtitle: 'Spectrum Digitizer',
     desc: '从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV，全程本地处理。',
   },
   {
     href: toolHref('ugr-calculator.html'),
     icon: Lightbulb,
     title: 'UGR 灯具眩光值计算器',
-    subtitle: 'UGR Calculator · 单文件离线',
+    subtitle: 'UGR Calculator',
     desc: '读取 IES LM-63 光度文件，按 CIE 190:2010 目录法生成 19 种房间尺寸的完整 UGR 数表并导出 CSV。',
   },
 ]
@@ -50,7 +50,7 @@ const principles = [
   {
     icon: Cpu,
     title: '纯本地计算',
-    desc: '所有计算工具都在浏览器内完成，计算输入不上传、不留存，可离线使用。',
+    desc: '所有计算工具都在浏览器内完成，计算输入不上传、不留存。',
   },
   {
     icon: FunctionSquare,
@@ -122,7 +122,7 @@ export default function Home() {
       <section className="py-10 border-t border-border">
         <div className="flex items-baseline justify-between mb-7">
           <h2 className="section-title !text-lg">独立工具</h2>
-          <span className="text-xs text-text-muted">单文件离线版 · 新窗口打开</span>
+          <span className="text-xs text-text-muted">新窗口打开</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {standaloneTools.map((t) => (

@@ -17,7 +17,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="离线光谱数据提取工具：从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV。">
+<meta name="description" content="光谱数据提取工具：从光谱曲线图片自动定标坐标轴、提取曲线并导出 CSV。">
 <title>光谱数据提取工具 Ver1.1 · Spectrum Digitizer</title>
 <style>
   :root{
@@ -153,7 +153,7 @@
       <div class="site-icon" aria-hidden="true">∿</div>
       <div class="site-titles">
         <h1>光谱数据 <span>提取工具</span></h1>
-        <div class="header-info">Version: 1.1 &nbsp;·&nbsp; 完全离线 &nbsp;·&nbsp; 无需联网</div>
+        <div class="header-info">Version: 1.1</div>
       </div>
     </div>
     <div class="tool-header-actions">
@@ -217,14 +217,14 @@
       <div class="row">
         <button id="btnAxis">仅检测轴线(参考线)</button>
       </div>
-      <div class="hint" id="autoCalInfo">一键定标：自动找横/纵轴线和刻度数字（内置多字体数字模板匹配，纯离线），按线性拟合填入 4 个定标点。<b>识别后请核对各输入框数值</b>，个别识别错可手动改。刻度数字小于 11px、或数字被压得很糊时可能识别不足，此时按提示手动 4 点标定即可。</div>
+      <div class="hint" id="autoCalInfo">一键定标：自动找横/纵轴线和刻度数字（内置多字体数字模板匹配），按线性拟合填入 4 个定标点。<b>识别后请核对各输入框数值</b>，个别识别错可手动改。刻度数字小于 11px、或数字被压得很糊时可能识别不足，此时按提示手动 4 点标定即可。</div>
       <details style="margin-top:4px;">
         <summary style="font-size:12px;color:var(--muted);cursor:pointer;">高级：加载本地 OpenCV.js（可选，非必需）</summary>
         <div class="row" style="margin-top:6px;">
           <button id="btnCv">选择本地 opencv.js</button>
           <input type="file" id="cvFile" accept=".js,text/javascript" style="display:none">
         </div>
-        <div class="hint">本工具的核心算法（背景分离/Otsu 二值化/连通域/轴线检测）全部是纯 JavaScript，<b>不需要 OpenCV 也能完整工作</b>。若想让轴线检测改用霍夫直线，可先把 opencv.js 下载到本机，再从这里载入（不走网络）。</div>
+        <div class="hint">本工具的核心算法（背景分离/Otsu 二值化/连通域/轴线检测）全部是纯 JavaScript，<b>不需要 OpenCV 也能完整工作</b>。若想让轴线检测改用霍夫直线，可从这里载入 opencv.js。</div>
       </details>
       <div class="hint">先在输入框填入该刻度的真实值，再点"标定"按钮，然后在图上点击对应刻度位置（可先放大）。例如 X1 点 380 刻度、X2 点 780（或 1000）刻度；Y1 点 0.0 刻度、Y2 点 1.2 刻度。<b>X2 要按图里实际存在的最高刻度填</b>，不要照默认值填。</div>
     </div>
@@ -318,7 +318,7 @@
       <h2><span class="no">ⓘ</span>使用说明</h2>
       <div class="hint">
         <b>推荐流程：</b>① 载入图片（此时显示原图，坐标轴清晰可见）→ ② 完成 4 个定标点 → ③ 点"生成二值化预览"，程序自动取背景色、按颜色差异做 Otsu 分割，并去掉网格线/文字/坐标轴，得到<b>白底黑线</b>的二值图 → ④ 用<b>橡皮擦</b>把残留的多余黑色部分擦掉（可调半径、可撤销）→ ⑤ 提取光谱。<br>
-        彩色的渐变光谱无需拾取颜色；全部算法为纯 JavaScript，<b>完全离线</b>。若整体分割不理想，可调灵敏度或"手动拾取背景"。<br>
+        彩色的渐变光谱无需拾取颜色；全部算法为纯 JavaScript。若整体分割不理想，可调灵敏度或"手动拾取背景"。<br>
         <b>Ver1.1 新增：</b>提取范围可由 380~780nm 扩到 <b>380~1000nm</b>（也可自定义起止，1nm 等间隔，点数 = 上限-下限+1）。780nm 以上为不可见近红外，图上用暗红示意；若原图只画到 780nm，请把上限改成 780 或按图中实际最高刻度标定 X2，避免把右侧空白/图例当成数据。
       </div>
     </div>
