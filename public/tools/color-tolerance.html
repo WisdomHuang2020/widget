@@ -7,19 +7,19 @@
     <title>色容差计算工具 Ver1.0.1 · SDCM Calculator</title>
     <style>
         :root {
-            --primary-color: #00B0F0;
-            --bg-color: #0f1419;
-            --panel-color: #171e26;
-            --panel2: #1d2630;
-            --panel3: #233040;
-            --card-color: #1d2630;
-            --plot-color: #1d2630;
-            --border-color: #2a3644;
-            --text-color: #E8E8E8;
-            --text-light: rgba(232, 232, 232, 0.6);
-            --cyan: #00B0F0;
-            --orange: #ffb454;
-            --green: #6fe3a0;
+            --primary-color: #14b8a6;
+            --bg-color: #0a0a0a;
+            --panel-color: #171717;
+            --panel2: #262626;
+            --panel3: #262626;
+            --card-color: #262626;
+            --plot-color: #262626;
+            --border-color: #404040;
+            --text-color: #f5f5f5;
+            --text-light: rgba(245, 245, 245, 0.65);
+            --cyan: #14b8a6;
+            --orange: #f59e0b;
+            --green: #22c55e;
         }
         body {
             background-color: var(--bg-color);
@@ -57,7 +57,7 @@
             left: 0;
             right: 0;
             height: 15px;
-            background: linear-gradient(135deg, #0891b2 0%, #2563eb 100%);
+            background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
         }
         #cieCanvas { background-color: var(--plot-color); }
         .canvasCie-container {
@@ -126,8 +126,8 @@
         }
         .tooltip {
             position: absolute;
-            background: rgba(10, 12, 16, 0.92);
-            color: #E8E8E8;
+            background: rgba(10, 10, 10, 0.92);
+            color: #f5f5f5;
             border: 1px solid var(--border-color);
             border-radius: 4px;
             padding: 8px 12px;
@@ -145,7 +145,7 @@
             flex-wrap: wrap;
             padding: 14px 22px;
             border-radius: 12px;
-            background: linear-gradient(90deg, #0e3358 0%, #113e69 45%, #0d2c4c 100%);
+            background: linear-gradient(90deg, #134e4a 0%, #0f766e 45%, #134e4a 100%);
             margin-bottom: 20px;
             text-align: left;
         }
@@ -163,11 +163,11 @@
             align-items: center;
             justify-content: center;
             border-radius: 10px;
-            background: linear-gradient(135deg, #7c5cf5, #6a48ef);
+            background: linear-gradient(135deg, #0f766e, #134e4a);
             color: #ffffff;
             font-size: 26px;
             font-weight: 700;
-            box-shadow: 0 2px 10px rgba(114, 82, 244, 0.45);
+            box-shadow: 0 2px 10px rgba(20, 184, 166, 0.35);
         }
         .site-titles h1 {
             margin: 0;
@@ -177,10 +177,10 @@
             font-size: 24px;
             line-height: 1.25;
             letter-spacing: 0.5px;
-            color: #E8E8E8;
+            color: #f5f5f5;
         }
         .site-titles h1 span {
-            color: #FFD24A;
+            color: #f59e0b;
         }
         .header-info {
             color: var(--text-light);
@@ -195,9 +195,9 @@
             gap: 8px;
             padding: 7px 14px;
             border-radius: 999px;
-            background: rgba(4, 12, 22, 0.45);
-            border: 1px solid rgba(232, 232, 232, 0.14);
-            color: #E8E8E8;
+            background: rgba(10, 10, 10, 0.55);
+            border: 1px solid rgba(245, 245, 245, 0.16);
+            color: #f5f5f5;
             font-size: 13px;
             white-space: nowrap;
         }
@@ -205,8 +205,8 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background: #35E08C;
-            box-shadow: 0 0 6px rgba(53, 224, 140, 0.9);
+            background: #22c55e;
+            box-shadow: 0 0 6px rgba(34, 197, 94, 0.9);
         }
         .input-group {
             display: inline-flex;
@@ -231,8 +231,8 @@
         .input-group select { width: auto; }
         .input-group input:focus, .input-group select:focus {
             outline: none;
-            border-color: #33c2ff;
-            box-shadow: 0 0 4px rgba(0, 176, 240, 0.5);
+            border-color: #14b8a6;
+            box-shadow: 0 0 4px rgba(20, 184, 166, 0.45);
         }
         .results-container {
             background-color: var(--panel-color);
@@ -304,7 +304,7 @@
         .mode-table tr.main-row td { color: var(--cyan); }
         button {
             background-color: var(--primary-color);
-            color: #E8E8E8;
+            color: #f5f5f5;
             border: none;
             padding: 8px 16px;
             border-radius: 4px;
@@ -438,9 +438,9 @@
             <span id="coordDisplay">鼠标悬停查看坐标和颜色 | 按住左键框选放大，双击复位</span>
             <div class="legend">
                 <span class="sw" style="background:#ffffff;"></span>待测点
-                <span class="sw" style="background:transparent; border:2px solid #00B0F0;"></span>参考点
-                <span class="sw" style="background:transparent; border:2px solid #ffb454;"></span>美标最近点
-                <span class="sw" style="background:transparent; border:2px solid #6fe3a0;"></span>欧标最近点
+                <span class="sw" style="background:transparent; border:2px solid #14b8a6;"></span>参考点
+                <span class="sw" style="background:transparent; border:2px solid #f59e0b;"></span>美标最近点
+                <span class="sw" style="background:transparent; border:2px solid #22c55e;"></span>欧标最近点
                 <span style="margin-left:12px;">- - 虚线：5步椭圆　|　按住左键框选可局部放大，双击复位</span>
             </div>
         </div>
@@ -454,7 +454,7 @@
         // 修订历史：
         // 1.0.1 修订日期：2026-10-24
         //     工具更名并统一版本号为 1.x 系列；
-        //     界面统一风格（1262px 页宽、#E8E8E8/#00B0F0/#1d2630 配色、
+        //     界面统一风格（1262px 页宽、#f5f5f5/#14b8a6/#262626 配色、
         //     P 图标页头、页脚版权条、结果区三等分卡片、CIE 图 960px 居中），
         //     功能与原 Ver2.1.1（计算器谱系 2.x）完全一致。
         // 2.1.1 修订日期：2026-10-24
@@ -24077,11 +24077,11 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
 
             // 清空整个画布（含轴标签区，避免放大后残留旧刻度）并设置绘图区背景（深色）
             ctx.clearRect(0, 0, canvasCie.width, canvasCie.height);
-            ctx.fillStyle = '#1d2630';
+            ctx.fillStyle = '#262626';
             ctx.fillRect(margin, margin, width, height);
 
             // 绘制外框
-            ctx.strokeStyle = '#E8E8E8';
+            ctx.strokeStyle = '#f5f5f5';
             ctx.lineWidth = 2;
             ctx.strokeRect(margin, margin, width, height);
 
@@ -24097,7 +24097,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
             const fontSizeXY = Math.floor(baseFontSizeXY * scale);
 
             ctx.font = `bold italic ${fontSizeXY}px Heiti SC`;
-            ctx.fillStyle = '#E8E8E8';
+            ctx.fillStyle = '#f5f5f5';
             ctx.lineWidth = 1;
 
             // x轴自适应刻度
@@ -24113,14 +24113,14 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                 ctx.beginPath();
                 ctx.moveTo(canvasX, height + margin);
                 ctx.lineTo(canvasX, height + margin + Math.floor(10 * scale));
-                ctx.strokeStyle = '#E8E8E8';
+                ctx.strokeStyle = '#f5f5f5';
                 ctx.stroke();
 
                 // 刻度标签
                 ctx.fillText(x.toFixed(xDec), canvasX - Math.floor(14 * scale), height + margin + Math.floor(26 * scale));
 
                 // 网格线
-                ctx.strokeStyle = 'rgba(232, 232, 232, 0.14)';
+                ctx.strokeStyle = 'rgba(245, 245, 245, 0.16)';
                 ctx.beginPath();
                 ctx.moveTo(canvasX, margin);
                 ctx.lineTo(canvasX, height + margin);
@@ -24152,14 +24152,14 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                 ctx.beginPath();
                 ctx.moveTo(margin, canvasY);
                 ctx.lineTo(margin - Math.floor(10 * scale), canvasY);
-                ctx.strokeStyle = '#E8E8E8';
+                ctx.strokeStyle = '#f5f5f5';
                 ctx.stroke();
 
                 // 刻度标签
                 ctx.fillText(y.toFixed(yDec), margin - Math.floor(40 * scale), canvasY + Math.floor(6 * scale));
 
                 // 网格线
-                ctx.strokeStyle = 'rgba(232, 232, 232, 0.14)';
+                ctx.strokeStyle = 'rgba(245, 245, 245, 0.16)';
                 ctx.beginPath();
                 ctx.moveTo(margin, canvasY);
                 ctx.lineTo(width + margin, canvasY);
@@ -24226,7 +24226,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                 }
             }
 
-            ctx.strokeStyle = '#E8E8E8';
+            ctx.strokeStyle = '#f5f5f5';
             ctx.lineWidth = 2;
             ctx.stroke();
 
@@ -24260,7 +24260,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                     const tickX = canvasX - Math.cos(angle + Math.PI / 2) * tickLen;
                     const tickY = canvasY + Math.sin(angle + Math.PI / 2) * tickLen;
                     ctx.lineTo(tickX, tickY);
-                    ctx.strokeStyle = '#E8E8E8';
+                    ctx.strokeStyle = '#f5f5f5';
                     ctx.lineWidth = 1;
                     ctx.stroke();
 
@@ -24272,11 +24272,11 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                     ctx.textBaseline = 'bottom';
 
                     // 深色描边形成环绕效果
-                    ctx.strokeStyle = '#1d2630';
+                    ctx.strokeStyle = '#262626';
                     ctx.lineWidth = Math.floor(3 * scale);
                     ctx.strokeText(point[0].toString(), 15 * scale, 6 * scale);
 
-                    ctx.fillStyle = '#E8E8E8';
+                    ctx.fillStyle = '#f5f5f5';
                     ctx.fillText(point[0].toString(), 15 * scale, 6 * scale);
                     ctx.restore();
                 }
@@ -24292,7 +24292,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
             const tickX = canvasX0 - Math.cos(angle + Math.PI / 2) * tickLen;
             const tickY = canvasY0 + Math.sin(angle + Math.PI / 2) * tickLen;
             ctx.lineTo(tickX, tickY);
-            ctx.strokeStyle = '#E8E8E8';
+            ctx.strokeStyle = '#f5f5f5';
             ctx.lineWidth = 1;
             ctx.stroke();
             ctx.save();
@@ -24301,11 +24301,11 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
             ctx.textAlign = 'center';
             ctx.textBaseline = 'bottom';
 
-            ctx.strokeStyle = '#1d2630';
+            ctx.strokeStyle = '#262626';
             ctx.lineWidth = Math.floor(3 * scale);
             ctx.strokeText('∞', 10 * scale, 8 * scale);
 
-            ctx.fillStyle = '#E8E8E8';
+            ctx.fillStyle = '#f5f5f5';
             ctx.fillText('∞', 10 * scale, 8 * scale);
             ctx.restore();
         }
@@ -24356,7 +24356,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                     const tickY = canvasY - Math.sin(angle + Math.PI / 2) * tickLen;
 
                     ctx.lineTo(tickX, tickY);
-                    ctx.strokeStyle = '#E8E8E8';
+                    ctx.strokeStyle = '#f5f5f5';
                     ctx.lineWidth = 2;
                     ctx.stroke();
 
@@ -24377,11 +24377,11 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                     ctx.save();
                     ctx.translate(labelX, labelY);
 
-                    ctx.strokeStyle = '#1d2630';
+                    ctx.strokeStyle = '#262626';
                     ctx.lineWidth = 4;
                     ctx.strokeText(text, 0, 0);
 
-                    ctx.fillStyle = '#E8E8E8';
+                    ctx.fillStyle = '#f5f5f5';
                     ctx.fillText(text, 0, 0);
                     ctx.restore();
                 }
@@ -24462,7 +24462,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                 }
             });
             ctx.closePath();
-            ctx.strokeStyle = '#E8E8E8';
+            ctx.strokeStyle = '#f5f5f5';
             ctx.lineWidth = 2;
             ctx.stroke();
 
@@ -24512,7 +24512,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                     Math.abs(dragCur.px - dragStart.px), Math.abs(dragCur.py - dragStart.py));
                 ctx.fillStyle = 'rgba(0, 176, 240, 0.10)';
                 ctx.fill();
-                ctx.strokeStyle = '#00B0F0';
+                ctx.strokeStyle = '#14b8a6';
                 ctx.lineWidth = 1.5 * scale;
                 ctx.setLineDash([6, 4]);
                 ctx.stroke();
@@ -24664,11 +24664,11 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
             }
 
             // 标准最近点（橙：美标；绿：欧标）
-            if (ansi) drawMarker(ctx, mapX(ansi.x), mapY(ansi.y), null, '#ffb454', 7 * scale, 2 * scale);
-            if (iec) drawMarker(ctx, mapX(iec.x), mapY(iec.y), null, '#6fe3a0', 5 * scale, 2 * scale);
+            if (ansi) drawMarker(ctx, mapX(ansi.x), mapY(ansi.y), null, '#f59e0b', 7 * scale, 2 * scale);
+            if (iec) drawMarker(ctx, mapX(iec.x), mapY(iec.y), null, '#22c55e', 5 * scale, 2 * scale);
 
             // 参考点（青色圆环）
-            if (refPoint) drawMarker(ctx, mapX(refPoint.x), mapY(refPoint.y), null, '#00B0F0', 9 * scale, 2.5 * scale);
+            if (refPoint) drawMarker(ctx, mapX(refPoint.x), mapY(refPoint.y), null, '#14b8a6', 9 * scale, 2.5 * scale);
 
             // 待测点（白色实心）
             ctx.lineWidth = 2 * scale;
@@ -24676,7 +24676,7 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
             ctx.arc(mapX(x_1931), mapY(y_1931), 6 * scale, 0, Math.PI * 2);
             ctx.fillStyle = '#ffffff';
             ctx.fill();
-            ctx.strokeStyle = '#1d2630';
+            ctx.strokeStyle = '#262626';
             ctx.stroke();
         }
 
@@ -24821,13 +24821,13 @@ const CMF_Z = [0.0006061,0.0006808792,0.0007651456,0.0008600124,0.0009665928,0.0
                 <div class="result-card third card-sdcm">
                     <h3>美标 (ANSI) 色容差</h3>
                     <p><strong>最近标准点:</strong> x=<span class="result-value">${ansi.x.toFixed(4)}</span>, y=<span class="result-value">${ansi.y.toFixed(4)}</span> <span class="ref-note">${stdCctText(ansiCct)}</span></p>
-                    <p>SDCM = <span class="sdcm-big" style="color:#ffb454;">${ansi.sdcm.toFixed(2)}</span></p>
+                    <p>SDCM = <span class="sdcm-big" style="color:#f59e0b;">${ansi.sdcm.toFixed(2)}</span></p>
                     <p class="ref-note">按美标(ANSI)标准参考点椭圆系数计算</p>
                 </div>
                 <div class="result-card third card-sdcm">
                     <h3>欧标 (IEC) 色容差</h3>
                     <p><strong>最近标准点:</strong> x=<span class="result-value">${iec.x.toFixed(4)}</span>, y=<span class="result-value">${iec.y.toFixed(4)}</span> <span class="ref-note">${stdCctText(iecCct)}</span></p>
-                    <p>SDCM = <span class="sdcm-big" style="color:#6fe3a0;">${iec.sdcm.toFixed(2)}</span></p>
+                    <p>SDCM = <span class="sdcm-big" style="color:#22c55e;">${iec.sdcm.toFixed(2)}</span></p>
                     <p class="ref-note">按欧标(IEC)标准参考点椭圆系数计算</p>
                 </div>
                 <div class="result-card">
