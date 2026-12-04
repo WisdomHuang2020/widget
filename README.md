@@ -21,7 +21,9 @@
 
 三款独立工具是原样发布的单文件 HTML，放在 `public/tools/`，不经过 React 路由；
 在 GitHub Pages 兜底站上 URL 前缀为 `/widget/tools/`。
-界面配色已与主站对齐（深墨 teal + 琥珀强调），但仍为零依赖单文件，不加载任何外部资源。
+默认配色与主站对齐（深墨 teal + 琥珀强调），但仍为零依赖单文件，不加载任何外部资源。
+三款工具页头均带「返回入口网站」按钮，指向 `https://www.widget.power-knowledge.tech/`；
+同时提供 8 套主题切换，与主站共用 `pk-theme` 键（也支持 `?theme=` 指定），算法脚本不受影响。
 
 ## 技术栈
 

@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script data-tool-theme="1">
+(function () {
+  var ids = ['dark-teal','blue','navy-tech','graphite','warm-paper','forest','indigo','sea-salt'];
+  var q = new URLSearchParams(location.search).get('theme');
+  var stored = null;
+  try { stored = localStorage.getItem('pk-theme'); } catch (e) {}
+  var id = ids.indexOf(q) >= 0 ? q : (ids.indexOf(stored) >= 0 ? stored : 'dark-teal');
+  document.documentElement.setAttribute('data-theme', id);
+  document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.querySelector('.tool-theme-select');
+    if (sel) sel.value = id;
+  });
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>UGR 灯具眩光值计算器 - CIE 190:2010</title>
@@ -8,7 +22,7 @@
 :root{
   --bg:#0a0a0a; --panel:#171717; --panel2:#262626; --panel3:#262626;
   --line:#404040; --txt:#f5f5f5; --dim:#8496a9;
-  --primary:#14b8a6; --good:#3ddc84; --bad:#ff6b6b; --warn:#f59e0b;
+  --primary:#14b8a6; --primary-dark:#134e4a; --good:#3ddc84; --bad:#ff6b6b; --warn:#f59e0b;
 }
 *{box-sizing:border-box}
 body{font-family:'Segoe UI','Microsoft YaHei',Arial,sans-serif;font-size:14px;
@@ -114,7 +128,62 @@ td.hl2{background:rgba(255,210,74,.16);color:#f59e0b;font-weight:700}
   tr{page-break-inside:avoid;break-inside:avoid}
   .note{font-size:8px;margin-top:5px;color:#333!important;background:#fff!important}
 }
-</style>
+        /* tool-theme-pack:1 — 8 套主题与返回入口，颜色只覆盖变量 */
+        html[data-theme="dark-teal"] {
+            --bg: #0a0a0a; --panel: #171717; --panel2: #262626; --panel3: #262626;
+            --line: #404040; --txt: #f5f5f5; --dim: #a3a3a3;
+            --primary: #14b8a6; --primary-dark: #134e4a; --good: #22c55e; --bad: #ef4444; --warn: #f59e0b;
+        }
+        html[data-theme="blue"] {
+            --bg: #f6f7f9; --panel: #ffffff; --panel2: #fcfcfd; --panel3: #fcfcfd;
+            --line: #d3d9e0; --txt: #14171c; --dim: #4b535e;
+            --primary: #0060b0; --primary-dark: #0050a0; --good: #1a7f3c; --bad: #b42318; --warn: #a35c00;
+        }
+        html[data-theme="navy-tech"] {
+            --bg: #0b1a2b; --panel: #12253c; --panel2: #1b3350; --panel3: #1b3350;
+            --line: #2b4a6b; --txt: #eaf4ff; --dim: #a8c2dc;
+            --primary: #6bc4ff; --primary-dark: #2277b8; --good: #4ade80; --bad: #ff7a7a; --warn: #ffb454;
+        }
+        html[data-theme="graphite"] {
+            --bg: #f2f3f5; --panel: #ffffff; --panel2: #fafbfc; --panel3: #fafbfc;
+            --line: #c9ced5; --txt: #1b2027; --dim: #4d5661;
+            --primary: #5b6675; --primary-dark: #2c333d; --good: #15803d; --bad: #b91c1c; --warn: #b45309;
+        }
+        html[data-theme="warm-paper"] {
+            --bg: #faf6ed; --panel: #fffdf7; --panel2: #fbf6e9; --panel3: #fbf6e9;
+            --line: #dcd0b6; --txt: #2e2519; --dim: #5e5140;
+            --primary: #b8761f; --primary-dark: #7a4710; --good: #3f7a3f; --bad: #a8362b; --warn: #2f6b62;
+        }
+        html[data-theme="forest"] {
+            --bg: #0c1712; --panel: #14241b; --panel2: #1d3226; --panel3: #1d3226;
+            --line: #2f4a38; --txt: #e8f5ec; --dim: #a7c4b1;
+            --primary: #6ed8a2; --primary-dark: #2b9461; --good: #6ee7a0; --bad: #ff8f80; --warn: #e9c46a;
+        }
+        html[data-theme="indigo"] {
+            --bg: #f6f5fc; --panel: #ffffff; --panel2: #fbfaff; --panel3: #fbfaff;
+            --line: #d6d1e8; --txt: #211d33; --dim: #524c6b;
+            --primary: #7869e8; --primary-dark: #4538ad; --good: #1a7f5a; --bad: #c23b5b; --warn: #b2568a;
+        }
+        html[data-theme="sea-salt"] {
+            --bg: #eef7f7; --panel: #ffffff; --panel2: #f8fdfd; --panel3: #f8fdfd;
+            --line: #c4dcda; --txt: #123033; --dim: #416064;
+            --primary: #1294b0; --primary-dark: #0a566c; --good: #137a52; --bad: #b23b3b; --warn: #b2601f;
+        }
+        .paper::before{background:linear-gradient(135deg,var(--primary) 0%,var(--primary-dark) 100%)!important}
+        .site-header{background:linear-gradient(90deg,var(--primary-dark) 0%,var(--primary) 45%,var(--primary-dark) 100%)!important}
+        .site-icon{background:linear-gradient(135deg,var(--primary),var(--primary-dark))!important}
+        .site-titles h1{color:var(--txt)!important}
+        .site-titles h1 span{color:var(--warn)!important}
+        .site-badge{background:var(--panel2)!important;border-color:var(--line)!important;color:var(--txt)!important}
+        .site-badge-dot{background:var(--good)!important}
+        textarea{background:var(--bg)!important;color:var(--txt)!important}
+        /* 返回入口 + 8 色调选择（与 React 主站共用 pk-theme） */
+        .tool-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+        .tool-nav-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);text-decoration:none;font-size:12px;white-space:nowrap;transition:border-color .15s,color .15s}
+        .tool-nav-btn:hover{border-color:var(--primary);color:var(--primary)}
+        .tool-theme-switcher{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--txt);white-space:nowrap}
+        .tool-theme-switcher select{padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:12px;cursor:pointer}
+    </style>
 </head>
 <body>
 <div class="paper">
@@ -126,7 +195,22 @@ td.hl2{background:rgba(255,210,74,.16);color:#f59e0b;font-weight:700}
         <div class="header-info">CIE 190:2010 目录法 &nbsp;•&nbsp; 支持 IES LM-63 光度文件 &nbsp;•&nbsp; v1.0</div>
       </div>
     </div>
+    <div class="tool-header-actions">
+        <a class="tool-nav-btn" href="https://www.widget.power-knowledge.tech/">← 返回入口网站</a>
+        <label class="tool-theme-switcher">风格
+            <select class="tool-theme-select" onchange="var v=this.value;document.documentElement.dataset.theme=v;try{localStorage.setItem('pk-theme',v)}catch(e){}">
+                        <option value="dark-teal">深墨 teal</option>
+                        <option value="blue">蓝调浅色</option>
+                        <option value="navy-tech">深蓝科技</option>
+                        <option value="graphite">石墨灰</option>
+                        <option value="warm-paper">米白手册</option>
+                        <option value="forest">森林墨绿</option>
+                        <option value="indigo">靛紫柔光</option>
+                        <option value="sea-salt">海盐青</option>
+            </select>
+        </label>
     <div class="site-badge"><span class="site-badge-dot"></span>完全离线 · 无需联网</div>
+    </div>
   </div>
 
   <div class="input-section">

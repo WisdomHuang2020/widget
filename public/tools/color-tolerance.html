@@ -1,6 +1,20 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
+<script data-tool-theme="1">
+(function () {
+  var ids = ['dark-teal','blue','navy-tech','graphite','warm-paper','forest','indigo','sea-salt'];
+  var q = new URLSearchParams(location.search).get('theme');
+  var stored = null;
+  try { stored = localStorage.getItem('pk-theme'); } catch (e) {}
+  var id = ids.indexOf(q) >= 0 ? q : (ids.indexOf(stored) >= 0 ? stored : 'dark-teal');
+  document.documentElement.setAttribute('data-theme', id);
+  document.addEventListener('DOMContentLoaded', function () {
+    var sel = document.querySelector('.tool-theme-select');
+    if (sel) sel.value = id;
+  });
+})();
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="离线色容差（SDCM）计算工具：支持 CIE 1931 色坐标与 CCT+Duv 输入，计算 MacAdam 椭圆及美标/欧标色容差。">
@@ -8,6 +22,7 @@
     <style>
         :root {
             --primary-color: #14b8a6;
+            --primary-dark: #134e4a;
             --bg-color: #0a0a0a;
             --panel-color: #171717;
             --panel2: #262626;
@@ -344,6 +359,148 @@
             flex-wrap: wrap;
             gap: 6px;
         }
+            /* tool-theme-pack:1 — 8 套主题与返回入口，颜色只覆盖变量 */
+        html[data-theme="dark-teal"] {
+            --primary-color: #14b8a6;
+            --primary-dark: #134e4a;
+            --bg-color: #0a0a0a;
+            --panel-color: #171717;
+            --panel2: #262626;
+            --panel3: #262626;
+            --card-color: #262626;
+            --plot-color: #262626;
+            --border-color: #404040;
+            --text-color: #f5f5f5;
+            --text-light: rgba(245, 245, 245, 0.65);
+            --cyan: #14b8a6;
+            --orange: #f59e0b;
+            --green: #22c55e;
+        }
+        html[data-theme="blue"] {
+            --primary-color: #0060b0;
+            --primary-dark: #0050a0;
+            --bg-color: #f6f7f9;
+            --panel-color: #ffffff;
+            --panel2: #fcfcfd;
+            --panel3: #fcfcfd;
+            --card-color: #fcfcfd;
+            --plot-color: #fcfcfd;
+            --border-color: #d3d9e0;
+            --text-color: #14171c;
+            --text-light: rgba(20, 23, 28, 0.65);
+            --cyan: #0060b0;
+            --orange: #a35c00;
+            --green: #1a7f3c;
+        }
+        html[data-theme="navy-tech"] {
+            --primary-color: #6bc4ff;
+            --primary-dark: #2277b8;
+            --bg-color: #0b1a2b;
+            --panel-color: #12253c;
+            --panel2: #1b3350;
+            --panel3: #1b3350;
+            --card-color: #1b3350;
+            --plot-color: #1b3350;
+            --border-color: #2b4a6b;
+            --text-color: #eaf4ff;
+            --text-light: rgba(234, 244, 255, 0.65);
+            --cyan: #6bc4ff;
+            --orange: #ffb454;
+            --green: #4ade80;
+        }
+        html[data-theme="graphite"] {
+            --primary-color: #5b6675;
+            --primary-dark: #2c333d;
+            --bg-color: #f2f3f5;
+            --panel-color: #ffffff;
+            --panel2: #fafbfc;
+            --panel3: #fafbfc;
+            --card-color: #fafbfc;
+            --plot-color: #fafbfc;
+            --border-color: #c9ced5;
+            --text-color: #1b2027;
+            --text-light: rgba(27, 32, 39, 0.65);
+            --cyan: #5b6675;
+            --orange: #b45309;
+            --green: #15803d;
+        }
+        html[data-theme="warm-paper"] {
+            --primary-color: #b8761f;
+            --primary-dark: #7a4710;
+            --bg-color: #faf6ed;
+            --panel-color: #fffdf7;
+            --panel2: #fbf6e9;
+            --panel3: #fbf6e9;
+            --card-color: #fbf6e9;
+            --plot-color: #fbf6e9;
+            --border-color: #dcd0b6;
+            --text-color: #2e2519;
+            --text-light: rgba(46, 37, 25, 0.65);
+            --cyan: #b8761f;
+            --orange: #2f6b62;
+            --green: #3f7a3f;
+        }
+        html[data-theme="forest"] {
+            --primary-color: #6ed8a2;
+            --primary-dark: #2b9461;
+            --bg-color: #0c1712;
+            --panel-color: #14241b;
+            --panel2: #1d3226;
+            --panel3: #1d3226;
+            --card-color: #1d3226;
+            --plot-color: #1d3226;
+            --border-color: #2f4a38;
+            --text-color: #e8f5ec;
+            --text-light: rgba(232, 245, 236, 0.65);
+            --cyan: #6ed8a2;
+            --orange: #e9c46a;
+            --green: #6ee7a0;
+        }
+        html[data-theme="indigo"] {
+            --primary-color: #7869e8;
+            --primary-dark: #4538ad;
+            --bg-color: #f6f5fc;
+            --panel-color: #ffffff;
+            --panel2: #fbfaff;
+            --panel3: #fbfaff;
+            --card-color: #fbfaff;
+            --plot-color: #fbfaff;
+            --border-color: #d6d1e8;
+            --text-color: #211d33;
+            --text-light: rgba(33, 29, 51, 0.65);
+            --cyan: #7869e8;
+            --orange: #b2568a;
+            --green: #1a7f5a;
+        }
+        html[data-theme="sea-salt"] {
+            --primary-color: #1294b0;
+            --primary-dark: #0a566c;
+            --bg-color: #eef7f7;
+            --panel-color: #ffffff;
+            --panel2: #f8fdfd;
+            --panel3: #f8fdfd;
+            --card-color: #f8fdfd;
+            --plot-color: #f8fdfd;
+            --border-color: #c4dcda;
+            --text-color: #123033;
+            --text-light: rgba(18, 48, 51, 0.65);
+            --cyan: #1294b0;
+            --orange: #b2601f;
+            --green: #137a52;
+        }
+        .container::before{background:linear-gradient(135deg,var(--primary-color) 0%,var(--primary-dark) 100%)!important}
+        .site-header{background:linear-gradient(90deg,var(--primary-dark) 0%,var(--primary-color) 45%,var(--primary-dark) 100%)!important}
+        .site-icon{background:linear-gradient(135deg,var(--primary-color),var(--primary-dark))!important}
+        .site-titles h1{color:var(--text-color)!important}
+        .site-titles h1 span{color:var(--orange)!important}
+        .site-badge{background:var(--panel2)!important;border-color:var(--border-color)!important;color:var(--text-color)!important}
+        .site-badge-dot{background:var(--green)!important;box-shadow:0 0 6px var(--green)!important}
+        /* 返回入口 + 8 色调选择（与 React 主站共用 pk-theme） */
+        .tool-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+        .tool-nav-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;border:1px solid var(--border-color);background:var(--panel2);color:var(--text-color);text-decoration:none;font-size:12px;white-space:nowrap;transition:border-color .15s,color .15s}
+        .tool-nav-btn:hover{border-color:var(--primary-color);color:var(--primary-color)}
+        .tool-theme-switcher{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-color);white-space:nowrap}
+        .tool-theme-switcher select{padding:5px 8px;border-radius:6px;border:1px solid var(--border-color);background:var(--panel2);color:var(--text-color);font-size:12px;cursor:pointer}
     </style>
 </head>
 <body>
@@ -356,7 +513,22 @@
                     <div class="header-info">Version: 1.0.1 &nbsp;·&nbsp; 完全离线 &nbsp;·&nbsp; 无需联网</div>
                 </div>
             </div>
+            <div class="tool-header-actions">
+                <a class="tool-nav-btn" href="https://www.widget.power-knowledge.tech/">← 返回入口网站</a>
+                <label class="tool-theme-switcher">风格
+                    <select class="tool-theme-select" onchange="var v=this.value;document.documentElement.dataset.theme=v;try{localStorage.setItem('pk-theme',v)}catch(e){}">
+                        <option value="dark-teal">深墨 teal</option>
+                        <option value="blue">蓝调浅色</option>
+                        <option value="navy-tech">深蓝科技</option>
+                        <option value="graphite">石墨灰</option>
+                        <option value="warm-paper">米白手册</option>
+                        <option value="forest">森林墨绿</option>
+                        <option value="indigo">靛紫柔光</option>
+                        <option value="sea-salt">海盐青</option>
+                    </select>
+                </label>
             <div class="site-badge"><span class="site-badge-dot"></span>Offline · No Network Required</div>
+            </div>
         </div>
         <div class="ctrl-panel">
             <div class="ctrl-row">
