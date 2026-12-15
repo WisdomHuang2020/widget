@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
 import ToolCard from '../components/ToolCard'
 
@@ -43,6 +43,13 @@ const standaloneTools = [
     title: 'UGR 灯具眩光值计算器',
     subtitle: 'UGR Calculator',
     desc: '读取 IES LM-63 光度文件，按 CIE 190:2010 目录法生成 19 种房间尺寸的完整 UGR 数表并导出 CSV。',
+  },
+  {
+    href: toolHref('multi-function-lighting-calculator.html'),
+    icon: Calculator,
+    title: '多功能照明计算器',
+    subtitle: 'Multi-Function Lighting',
+    desc: '输入光谱功率分布，综合计算色坐标、色温、显色指数、色容差与光度学参数，并给出可复制的结果表。',
   },
 ]
 
@@ -126,7 +133,7 @@ export default function Home() {
       <section className="py-14">
         <div className="flex items-baseline justify-between mb-7">
           <h2 className="section-title !text-lg">计算工具</h2>
-          <span className="text-xs text-text-muted">共 {tools.length} 项 · 另有 3 款独立工具</span>
+          <span className="text-xs text-text-muted">共 {tools.length} 项 · 另有 {standaloneTools.length} 款独立工具</span>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {tools.map((t) => (
