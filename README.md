@@ -16,7 +16,7 @@
 | 光谱数据提取工具 | `/tools/spectrum-extract.html` | 独立单文件 HTML：从光谱曲线图片定标坐标轴、提取曲线并导出 CSV |
 | UGR 灯具眩光值计算器 | `/tools/ugr-calculator.html` | 独立单文件 HTML：IES LM-63 → CIE 190:2010 目录法完整 UGR 数表，可导出 CSV |
 | 多功能照明计算器 | `/tools/multi-function-lighting-calculator.html` | 独立单文件 HTML：输入 SPD，综合计算色度、色温、显色指数与光度参数 |
-| 混色温计算器 | `/tools/mixed-color-temperature-calculator.html` | 独立单文件 HTML：两路光源三刺激值相加，可调占空比求混合色坐标 / 光通量 / CCT；方案 A 上下分区，CIE 图绿色混合点可拖动并联动滑块，显示相对 ANSI C78.377-2024 目标中心点的色容差；目标色温混色表支持「最优化各目标色温」，逐行以 0.1% 步长遍历 1001 个占空比，取该色温下最小 SDCM 并写回该行占空比 |
+| 混色温计算器 | `/tools/mixed-color-temperature-calculator.html` | 独立单文件 HTML：两路光源三刺激值相加，可调占空比求混合色坐标 / 光通量 / CCT；方案 A 上下分区，CIE 图卡与左栏等高且等比填满，绿色混合点可拖动并联动滑块，显示相对 ANSI C78.377-2024 目标中心点的色容差；目标色温混色表支持「最优化各目标色温」，逐行以 0.1% 步长遍历 1001 个占空比，取该色温下最小 SDCM 并写回该行占空比 |
 | 读者留言 | `/feedback` | 读者指出计算错误或文档疏漏。留言不公开，仅作者在后台可见 |
 | 后台 | `/admin` | 留言查看 / 标记 / 归档 / 删除、修改密码。不在导航中露出，直达访问 |
 | 关于 | `/about` | 公式出处、假设口径、已知偏差方向、免责声明 |

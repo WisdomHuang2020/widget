@@ -41,8 +41,12 @@ h3{font-size:15px;margin:0 0 12px;color:#e8e8e8}
 .input-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
 /* 2026-12-16 方案 A（v2.4.20 再调整）：输入横铺 / 滑块+计算结果 与 CIE 图并排 / 色容差与目标表通栏 */
 .section-block{margin-bottom:18px}
-.mid-grid{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.5fr);gap:20px;align-items:start;margin-bottom:18px}
-.mid-left{min-width:0;display:flex;flex-direction:column;gap:16px}
+.mid-grid{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.5fr);gap:20px;align-items:stretch;margin-bottom:18px}
+.mid-left{min-width:0;display:flex;flex-direction:column;gap:16px;height:100%}
+.mid-left > .result-card{flex:1;min-height:0}
+.mid-grid .center-card.wide{height:100%}
+.mid-grid .cie-card{height:100%;display:flex;flex-direction:column}
+.cie-canvas-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;margin:0 auto}
 .sdcm-section{margin-bottom:18px}
 @media(max-width:1000px){.mid-grid{grid-template-columns:1fr}}
 @media(max-width:640px){.spectrum-container,.big-result,.sdcm-grid{grid-template-columns:1fr}}
@@ -93,7 +97,7 @@ tr:last-child td{border-bottom:none}
 .cie-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
 /* 2026-12-16：canvas 原为 width:100%，在宽屏上是 1:1 大正方形，100% 缩放下占满整屏，
    滑块被挤到下一屏。改为按视口高度限幅，宽高比仍 1:1，使滑块与图能在同一屏内可见。 */
-#cieCanvas{display:block;width:auto;height:min(44vh,480px);aspect-ratio:1/1;max-width:100%;margin:0 auto;border-radius:6px;cursor:crosshair;background:#262626;border:1px solid var(--line)}
+#cieCanvas{display:block;width:auto;height:auto;max-width:100%;max-height:100%;aspect-ratio:1/1;margin:0;border-radius:6px;cursor:crosshair;background:#262626;border:1px solid var(--line)}
 .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--dim)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .note{font-size:12px;color:var(--dim);margin-top:16px;line-height:1.7}
@@ -245,7 +249,9 @@ textarea{background:var(--bg)!important;color:var(--txt)!important}
           <button class="btn" onclick="resetView()">重置视图</button>
         </div>
         <div style="font-size:12px;color:var(--dim);margin-bottom:8px">拖动绿色混合点可调混色；框选局部放大，双击图面复位</div>
-        <canvas id="cieCanvas" width="1200" height="1200" role="img" aria-label="CIE 1931 色度图，绿色混合点可拖动；可框选放大"></canvas>
+        <div class="cie-canvas-wrap">
+          <canvas id="cieCanvas" width="1200" height="1200" role="img" aria-label="CIE 1931 色度图，绿色混合点可拖动；可框选放大"></canvas>
+        </div>
         <div class="legend">
           <span><i style="background:#ff9f43"></i>光源 1</span>
           <span><i style="background:#4ea8ff"></i>光源 2</span>
