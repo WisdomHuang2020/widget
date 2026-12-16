@@ -39,6 +39,13 @@ body{font-family:'Segoe UI','Microsoft YaHei',Arial,sans-serif;font-size:14px;co
 h2{font-size:19px;margin:0 0 12px}
 h3{font-size:15px;margin:0 0 12px;color:#e8e8e8}
 .input-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+/* 2026-12-16 方案 A：左侧输入/滑块/结果，右侧 CIE 图，底部目标表通栏 */
+.workspace-grid{display:grid;grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:20px;align-items:start}
+.left-column,.right-column{min-width:0;display:flex;flex-direction:column;gap:16px}
+.workspace-grid .center-card{margin-bottom:0}
+.target-section{margin-top:20px}
+@media(max-width:1000px){.workspace-grid{grid-template-columns:1fr}.right-column{order:2}.left-column{order:1}}
+@media(max-width:640px){.spectrum-container,.big-result,.sdcm-grid,.opt-grid{grid-template-columns:1fr}}
 .spectrum-container{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .source-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:16px}
 .source-card.s1{border-top:3px solid var(--amber)}
@@ -81,6 +88,16 @@ tr:last-child td{border-bottom:none}
 .sdcm-grid .v{font-size:16px;font-weight:600;color:var(--txt)}
 .sdcm-grid .hl .v{color:var(--amber)}
 .sdcm-note{font-size:11px;color:var(--dim);margin-top:9px;line-height:1.6}
+.opt-box{margin:0 0 16px;padding:12px 14px;border-radius:10px;background:var(--panel2);border:1px solid var(--primary)}
+.opt-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;font-size:13px;color:var(--txt)}
+.opt-head span{font-size:11px;color:var(--dim)}
+.opt-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.opt-grid>div{background:var(--panel3);border-radius:8px;padding:9px 11px;display:flex;flex-direction:column;gap:4px}
+.opt-grid .k{font-size:11px;color:var(--dim)}
+.opt-grid .v{font-size:16px;font-weight:600;color:var(--txt)}
+.opt-grid .hl .v{color:var(--good)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.btn-primary:hover{filter:brightness(1.08);border-color:var(--primary)}
 .cie-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
 /* 2026-12-16：canvas 原为 width:100%，在宽屏上是 1:1 大正方形，100% 缩放下占满整屏，
    滑块被挤到下一屏。改为按视口高度限幅，宽高比仍 1:1，使滑块与图能在同一屏内可见。 */
@@ -144,7 +161,7 @@ textarea{background:var(--bg)!important;color:var(--txt)!important}
       <div class="site-icon">M</div>
       <div class="site-titles">
         <h1><span>混色温计算器</span></h1>
-        <div class="header-info">CIE 1931 三刺激值相加法 · 色坐标 + 额定光通量 + 可调占空比 · 目标色温混色表</div>
+        <div class="header-info">CIE 1931 三刺激值相加法 · 色坐标 + 额定光通量 + 可调占空比 · 一键求全局最小色容差</div>
       </div>
     </div>
   <!-- pk-tool-actions-start -->
@@ -166,101 +183,123 @@ textarea{background:var(--bg)!important;color:var(--txt)!important}
   <!-- pk-tool-actions-end -->
   </div>
 
-  <div class="input-section">
-    <div class="input-header">
-      <h2>输入两路光源</h2>
-      <div style="display:flex;gap:8px">
-        <button class="btn" onclick="compute()">重新计算</button>
-        <button class="btn" onclick="exportPNG()">导出 PNG</button>
-      </div>
-    </div>
-    <div class="spectrum-container">
-      <div class="source-card s1">
-        <h3>光源 1（暖色）</h3>
-        <div class="input-grid">
-          <label>x 坐标<input type="number" id="x1" value="0.4584" step="0.0001"></label>
-          <label>y 坐标<input type="number" id="y1" value="0.4104" step="0.0001"></label>
-          <label>额定光通量（lm）<input type="number" id="flux1" value="28" step="0.1" min="0"></label>
-          <label>占空比（%）<input type="number" id="duty1num" value="82" step="0.5" min="0" max="100"></label>
+  <div class="workspace-grid">
+    <section class="left-column">
+      <div class="input-section">
+        <div class="input-header">
+          <h2>输入两路光源</h2>
+          <div style="display:flex;gap:8px">
+            <button class="btn" onclick="compute()">重新计算</button>
+            <button class="btn" onclick="exportPNG()">导出 PNG</button>
+          </div>
+        </div>
+        <div class="spectrum-container">
+          <div class="source-card s1">
+            <h3>光源 1（暖色）</h3>
+            <div class="input-grid">
+              <label>x 坐标<input type="number" id="x1" value="0.4584" step="0.0001"></label>
+              <label>y 坐标<input type="number" id="y1" value="0.4104" step="0.0001"></label>
+              <label>额定光通量（lm）<input type="number" id="flux1" value="28" step="0.1" min="0"></label>
+              <label>占空比（%）<input type="number" id="duty1num" value="82" step="0.1" min="0" max="100"></label>
+            </div>
+          </div>
+          <div class="source-card s2">
+            <h3>光源 2（冷色）</h3>
+            <div class="input-grid">
+              <label>x 坐标<input type="number" id="x2" value="0.3408" step="0.0001"></label>
+              <label>y 坐标<input type="number" id="y2" value="0.3496" step="0.0001"></label>
+              <label>额定光通量（lm）<input type="number" id="flux2" value="30" step="0.1" min="0"></label>
+              <label>占空比（%）<input type="number" id="duty2num" value="18" step="0.1" min="0" max="100" readonly></label>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="source-card s2">
-        <h3>光源 2（冷色）</h3>
-        <div class="input-grid">
-          <label>x 坐标<input type="number" id="x2" value="0.3408" step="0.0001"></label>
-          <label>y 坐标<input type="number" id="y2" value="0.3496" step="0.0001"></label>
-          <label>额定光通量（lm）<input type="number" id="flux2" value="30" step="0.1" min="0"></label>
-          <label>占空比（%）<input type="number" id="duty2num" value="18" step="0.5" min="0" max="100" readonly></label>
+
+      <!-- 2026-12-16 方案 A：滑块与优化入口留在左栏，和结果同屏 -->
+      <div class="slider-box">
+        <div class="slider-head">
+          <div>混光占空比调节（滑块控制光源 1，光源 2 自动互补）</div>
+          <div class="slider-values">光源 1：<b id="d1txt">82%</b> &nbsp;|&nbsp; 光源 2：<b id="d2txt">18%</b></div>
+        </div>
+        <input type="range" id="duty1" min="0" max="100" step="0.1" value="82">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-primary" onclick="optimizeMix()">一键最优化混色</button>
+          <span class="sdcm-note" style="margin:0">以 0.1% 步长遍历占空比，取各 ANSI 标准中心点的全局最小色容差</span>
         </div>
       </div>
-    </div>
-  </div>
 
-  <!-- 2026-12-16：滑块前移到色度图上方，100% 缩放下与图同屏可见 -->
-  <div class="slider-box">
-    <div class="slider-head">
-      <div>混光占空比调节（滑块控制光源 1，光源 2 自动互补）</div>
-      <div class="slider-values">光源 1：<b id="d1txt">82%</b> &nbsp;|&nbsp; 光源 2：<b id="d2txt">18%</b></div>
-    </div>
-    <input type="range" id="duty1" min="0" max="100" step="0.5" value="82">
-  </div>
-
-  <div class="center-card wide">
-    <div class="cie-card">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
-        <h2 style="margin:0">CIE 1931 色度图</h2>
-        <button class="btn" onclick="resetView()">重置视图</button>
-      </div>
-      <div style="font-size:12px;color:var(--dim);margin-bottom:8px">按住鼠标左键框选局部放大，双击图面复位</div>
-      <canvas id="cieCanvas" width="1200" height="1200" role="img" aria-label="CIE 1931 色度图，显示两路光源与混合点；可框选放大"></canvas>
-      <div class="legend">
-        <span><i style="background:#ff9f43"></i>光源 1</span>
-        <span><i style="background:#4ea8ff"></i>光源 2</span>
-        <span><i style="background:#35e08c"></i>混合点</span>
-        <span><i style="background:#f59e0b;border-radius:2px;transform:rotate(45deg)"></i>目标中心</span>
-        <span><i style="background:#f5f5f5"></i>黑体轨迹</span>
-      </div>
-    </div>
-  </div>
-
-  <div class="center-card">
-    <div class="result-card">
-      <h2>计算结果</h2>
-      <div class="big-result">
-        <div class="metric"><div class="k">混合光通量</div><div class="v" id="rFlux">—</div></div>
-        <div class="metric hl"><div class="k">混合色坐标 (x, y)</div><div class="v" id="rXY">—</div></div>
-        <div class="metric"><div class="k">相关色温 CCT</div><div class="v" id="rCCT">—</div></div>
-      </div>
-      <!-- 2026-12-16：离目标色点的色容差。目标中心点取 ANSI C78.377-2024 -->
-      <div class="sdcm-box">
-        <div class="sdcm-head">
-          <strong>离目标色点的色容差</strong>
-          <label class="sdcm-target">目标色温
-            <input type="number" id="targetT" value="3000" step="100" min="1800" max="25000">
-            <span>K</span>
-            <button class="btn" onclick="snapTarget()">就近标准档</button>
-          </label>
+      <div class="opt-box">
+        <div class="opt-head">
+          <strong>一键最优化结果</strong>
+          <span id="optStatus">目标：全局最小 SDCM · 1001 个占空比 × 12 档标准中心</span>
         </div>
-        <div class="sdcm-grid">
-          <div><span class="k">目标中心 (x, y)</span><span class="v" id="rTargetXY">—</span></div>
-          <div><span class="k">色温偏差 ΔCCT</span><span class="v" id="rDCCT">—</span></div>
-          <div class="hl"><span class="k">色容差 SDCM</span><span class="v" id="rSDCM">—</span></div>
+        <div class="opt-grid">
+          <div><span class="k">最优光源 1 占空比</span><span class="v" id="rOptDuty">—</span></div>
+          <div><span class="k">就近标准档</span><span class="v" id="rOptStd">—</span></div>
+          <div class="hl"><span class="k">最小色容差 SDCM</span><span class="v" id="rOptSDCM">—</span></div>
         </div>
-        <div class="sdcm-note">按 3-step MacAdam 椭圆半径归一：<code>SDCM = √(x′²/a² + y′²/b²) × 3</code>；目标中心取 ANSI C78.377-2024。≤3 为一档以内。</div>
       </div>
-      <table>
-        <thead><tr><th>项目</th><th>光源 1</th><th>光源 2</th><th>合计</th></tr></thead>
-        <tbody id="resultBody"></tbody>
-      </table>
-      <div class="note">
-        实际参与混光的光通量 <code>Φi = 额定光通量 × 占空比</code>。<br>
-        三刺激值 <code>Xi = Φi·xi/yi</code>，<code>Yi = Φi</code>，<code>Zi = Φi·(1−xi−yi)/yi</code>。<br>
-        合成后 <code>x = X/(X+Y+Z)</code>，<code>y = Y/(X+Y+Z)</code>。CCT 为 McCamy 近似。
+
+      <div class="center-card">
+        <div class="result-card">
+          <h2>计算结果</h2>
+          <div class="big-result">
+            <div class="metric"><div class="k">混合光通量</div><div class="v" id="rFlux">—</div></div>
+            <div class="metric hl"><div class="k">混合色坐标 (x, y)</div><div class="v" id="rXY">—</div></div>
+            <div class="metric"><div class="k">相关色温 CCT</div><div class="v" id="rCCT">—</div></div>
+          </div>
+          <!-- 2026-12-16：离目标色点的色容差。目标中心点取 ANSI C78.377-2024 -->
+          <div class="sdcm-box">
+            <div class="sdcm-head">
+              <strong>离目标色点的色容差</strong>
+              <label class="sdcm-target">目标色温
+                <input type="number" id="targetT" value="3000" step="100" min="1800" max="25000">
+                <span>K</span>
+                <button class="btn" onclick="snapTarget()">就近标准档</button>
+              </label>
+            </div>
+            <div class="sdcm-grid">
+              <div><span class="k">目标中心 (x, y)</span><span class="v" id="rTargetXY">—</span></div>
+              <div><span class="k">色温偏差 ΔCCT</span><span class="v" id="rDCCT">—</span></div>
+              <div class="hl"><span class="k">色容差 SDCM</span><span class="v" id="rSDCM">—</span></div>
+            </div>
+            <div class="sdcm-note">按 3-step MacAdam 椭圆半径归一：<code>SDCM = √(x′²/a² + y′²/b²) × 3</code>；目标中心取 ANSI C78.377-2024。≤3 为一档以内。</div>
+          </div>
+          <table>
+            <thead><tr><th>项目</th><th>光源 1</th><th>光源 2</th><th>合计</th></tr></thead>
+            <tbody id="resultBody"></tbody>
+          </table>
+          <div class="note">
+            实际参与混光的光通量 <code>Φi = 额定光通量 × 占空比</code>。<br>
+            三刺激值 <code>Xi = Φi·xi/yi</code>，<code>Yi = Φi</code>，<code>Zi = Φi·(1−xi−yi)/yi</code>。<br>
+            合成后 <code>x = X/(X+Y+Z)</code>，<code>y = Y/(X+Y+Z)</code>。CCT 为 McCamy 近似。
+          </div>
+        </div>
       </div>
-    </div>
+    </section>
+
+    <aside class="right-column">
+      <div class="center-card wide">
+        <div class="cie-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px">
+            <h2 style="margin:0">CIE 1931 色度图</h2>
+            <button class="btn" onclick="resetView()">重置视图</button>
+          </div>
+          <div style="font-size:12px;color:var(--dim);margin-bottom:8px">按住鼠标左键框选局部放大，双击图面复位</div>
+          <canvas id="cieCanvas" width="1200" height="1200" role="img" aria-label="CIE 1931 色度图，显示两路光源与混合点；可框选放大"></canvas>
+          <div class="legend">
+            <span><i style="background:#ff9f43"></i>光源 1</span>
+            <span><i style="background:#4ea8ff"></i>光源 2</span>
+            <span><i style="background:#35e08c"></i>混合点</span>
+            <span><i style="background:#f59e0b;border-radius:2px;transform:rotate(45deg)"></i>目标中心</span>
+            <span><i style="background:#f5f5f5"></i>黑体轨迹</span>
+          </div>
+        </div>
+      </div>
+    </aside>
   </div>
 
-  <div class="center-card wide">
+  <div class="center-card wide target-section">
     <div class="result-card">
       <h2>目标色温混色表</h2>
       <div style="font-size:12px;color:var(--dim);margin-bottom:10px">
@@ -567,8 +606,9 @@ function compute(){
   if(!isFinite(d1))d1=0;
   d1=clamp(d1,0,100);
   const d2=100-d1;
-  document.getElementById('duty1num').value=d1;
-  document.getElementById('duty2num').value=d2;
+  const showD1=Math.round(d1*10)/10,showD2=Math.round(d2*10)/10;
+  document.getElementById('duty1num').value=showD1;
+  document.getElementById('duty2num').value=showD2;
   document.getElementById('d1txt').textContent=fmtPct(d1);
   document.getElementById('d2txt').textContent=fmtPct(d2);
   const p1=flux1*d1/100,p2=flux2*d2/100;
@@ -602,16 +642,23 @@ function compute(){
   document.getElementById('resultBody').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>').join('')+'<tr class="final"><td>混合结果</td><td>(x,y)</td><td>'+fmt(xm)+', '+fmt(ym)+'</td><td>'+Y.toFixed(2)+' lm</td></tr>';
   render();
 }
-document.getElementById('duty1').addEventListener('input',compute);
-document.getElementById('duty1num').addEventListener('input',function(){document.getElementById('duty1').value=this.value;compute()});
-document.getElementById('targetT').addEventListener('input',compute);
+/* 用户手动改任何输入后，原优化结果不再对应当前状态，先标记失效 */
+function clearOptimization(){
+  ['rOptDuty','rOptStd','rOptSDCM'].forEach(id=>document.getElementById(id).textContent='—');
+  document.getElementById('optStatus').textContent='输入已变化，请重新点击一键最优化';
+}
+function onManualInput(){clearOptimization();compute()}
+document.getElementById('duty1').addEventListener('input',onManualInput);
+document.getElementById('duty1num').addEventListener('input',function(){document.getElementById('duty1').value=this.value;onManualInput()});
+document.getElementById('targetT').addEventListener('input',onManualInput);
 /* 把目标色温吸附到最近的 ANSI C78.377-2024 标准档 */
 function snapTarget(){
   const cct=mccamy(lastMix.x,lastMix.y);
   document.getElementById('targetT').value=nearestC78(cct);
+  clearOptimization();
   compute();
 }
-['x1','y1','x2','y2','flux1','flux2'].forEach(id=>document.getElementById(id).addEventListener('input',compute));
+['x1','y1','x2','y2','flux1','flux2'].forEach(id=>document.getElementById(id).addEventListener('input',onManualInput));
 renderFull();
 drawBackground();
 /* 2026-12-16：首次 compute() 移到脚本末尾 —— 色容差逻辑依赖下方 const c78，
@@ -664,10 +711,60 @@ function sdcm3step(x,y,T){
   const yp=-dx*Math.sin(rad)+dy*Math.cos(rad);
   return 3*Math.sqrt((xp/a)*(xp/a)+(yp/b)*(yp/b));
 }
+/* ===== 一键最优化（2026-12-16 用户确认口径）=====
+   固定两路光源的 x/y 与额定光通量，占空比 d 是唯一自由度。
+   d 从 0 到 100 以 0.1% 为步长遍历 1001 点；每个 d 先算混合点，
+   再对 c78 中 12 档 ANSI C78.377-2024 标准中心点逐一求 SDCM，
+   取全局最小值对应的 d 与标准档写回界面。 */
+function mixAtDuty(x1,y1,f1,x2,y2,f2,d1){
+  const p1=f1*d1/100,p2=f2*(100-d1)/100;
+  const X1=x1*p1/y1,Y1=p1,Z1=p1*(1-x1-y1)/y1;
+  const X2=x2*p2/y2,Y2=p2,Z2=p2*(1-x2-y2)/y2;
+  const X=X1+X2,Y=Y1+Y2,Z=Z1+Z2;
+  const s=X+Y+Z;
+  return{x:X/s,y:Y/s,flux:Y,valid:isFinite(s)&&s>0};
+}
+function sdcmAtRow(x,y,row){
+  const dx=x-row[1],dy=y-row[2],a=row[3],b=row[4],rad=row[5]*Math.PI/180;
+  const xp=dx*Math.cos(rad)+dy*Math.sin(rad);
+  const yp=-dx*Math.sin(rad)+dy*Math.cos(rad);
+  return 3*Math.sqrt((xp/a)*(xp/a)+(yp/b)*(yp/b));
+}
+function optimizeMix(){
+  const ids=['x1','y1','flux1','x2','y2','flux2'];
+  const v=ids.map(id=>parseFloat(document.getElementById(id).value));
+  const ok=v.every(n=>isFinite(n))&&v[1]>0&&v[4]>0&&v[2]>=0&&v[5]>=0;
+  let best=null;
+  if(ok){
+    for(let i=0;i<=1000;i++){
+      const d=i/10;
+      const m=mixAtDuty(v[0],v[1],v[2],v[3],v[4],v[5],d);
+      if(!m.valid||!isFinite(m.x)||!isFinite(m.y))continue;
+      for(const row of c78){
+        const sdcm=sdcmAtRow(m.x,m.y,row);
+        if(!isFinite(sdcm))continue;
+        if(!best||sdcm<best.sdcm)best={sdcm,d,T:row[0],x:m.x,y:m.y};
+      }
+    }
+  }
+  if(!best){
+    ['rOptDuty','rOptStd','rOptSDCM'].forEach(id=>document.getElementById(id).textContent='—');
+    document.getElementById('optStatus').textContent='输入无效：请检查两路光源坐标与光通量';
+    return;
+  }
+  document.getElementById('duty1').value=best.d.toFixed(1);
+  document.getElementById('duty1num').value=best.d.toFixed(1);
+  document.getElementById('targetT').value=best.T;
+  document.getElementById('rOptDuty').textContent=best.d.toFixed(1)+'% / '+(100-best.d).toFixed(1)+'%';
+  document.getElementById('rOptStd').textContent=best.T+' K';
+  document.getElementById('rOptSDCM').textContent=best.sdcm.toFixed(2);
+  document.getElementById('optStatus').textContent='已写回滑块与目标色温；最小值为 1001 × 12 组合中的全局最优';
+  compute();
+}
 function targetRow(T,d1){
   const tr=document.createElement('tr');
   tr.innerHTML='<td><input type="number" class="tt" value="'+(isFinite(T)?T:'')+'" step="100" min="1000" max="25000"></td>'+
-    '<td><input type="number" class="tw" value="'+(isFinite(d1)?d1:'')+'" step="0.5" min="0" max="100"></td>'+
+    '<td><input type="number" class="tw" value="'+(isFinite(d1)?d1:'')+'" step="0.1" min="0" max="100"></td>'+
     '<td class="tcold">—</td><td class="txm">—</td><td class="tym">—</td><td class="tcct">—</td><td class="tsdcm">—</td>';
   document.getElementById('targetBody').appendChild(tr);
   const warm=tr.querySelector('.tw');
