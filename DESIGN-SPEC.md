@@ -1,6 +1,6 @@
 # Power Widget 设计规格（Design Spec）
 
-> 版本：v2.4.15（当前发布版；v2.4.6 为首次转码基准）  
+> 版本：v2.4.17（当前发布版；v2.4.6 为首次转码基准）  
 > 设计来源：用户确认的「A 站群同款 · 深墨 teal」方案，以及当前已上线页面的实拍截图  
 > 证据文件：`.workbuddy/tmp/hero-v243.png`、`.workbuddy/tmp/sdcm-teal.png`、`.workbuddy/tmp/spectrum-teal.png`、`.workbuddy/tmp/ugr-teal.png`  
 > 置信度声明：当前会话未检测到 Ardot MCP，无法读取设计节点的声明值（精确色值、间距、字阶均为推断自截图与已落地 CSS）。因此本规格属于**中高置信度视觉规格**，不是节点级像素契约。
