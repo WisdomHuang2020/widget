@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ThemeSwitcher from './ThemeSwitcher'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend } from 'lucide-react'
+import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend, ChevronDown, Wrench } from 'lucide-react'
 import BrandMark from './BrandMark'
 import { toolHref } from '../lib/toolLinks'
 
@@ -9,21 +9,129 @@ type NavItem = {
   path?: string
   href?: string
   label: string
+  desc: string
   icon: typeof LayoutGrid
 }
 
-const navLinks: NavItem[] = [
-  { path: '/', label: '首页', icon: LayoutGrid },
-  { path: '/phase', label: '切相调压', icon: Waves },
-  { path: '/battery', label: '电池估算', icon: BatteryCharging },
-  { href: toolHref('color-tolerance.html'), label: '色容差', icon: Palette },
-  { href: toolHref('spectrum-extract.html'), label: '光谱提取', icon: ScanLine },
-  { href: toolHref('ugr-calculator.html'), label: 'UGR', icon: Lightbulb },
-  { href: toolHref('multi-function-lighting-calculator.html'), label: '照明计算', icon: Calculator },
-  { href: toolHref('mixed-color-temperature-calculator.html'), label: '混色温', icon: Blend },
-  { path: '/feedback', label: '留言', icon: MessageSquare },
-  { path: '/about', label: '关于', icon: Info },
+type NavGroup = {
+  label: string
+  icon: typeof LayoutGrid
+  items: NavItem[]
+}
+
+// 2026-12-16 方案 B：顶部导航由 10 项平铺改为「在线计算 / 独立工具」两个下拉，
+// 首页 / 留言 / 关于保持平铺。分组数据在桌面与移动端共用，避免两处字面量漂移。
+const calcGroup: NavGroup = {
+  label: '在线计算',
+  icon: Calculator,
+  items: [
+    { path: '/phase', label: '切相调压', desc: '触发角与电压有效值', icon: Waves },
+    { path: '/battery', label: '电池估算', desc: '续航与充电时间', icon: BatteryCharging },
+  ],
+}
+
+const toolGroup: NavGroup = {
+  label: '独立工具',
+  icon: Wrench,
+  items: [
+    { href: toolHref('color-tolerance.html'), label: '色容差', desc: 'SDCM 色容差计算', icon: Palette },
+    { href: toolHref('spectrum-extract.html'), label: '光谱提取', desc: '光谱曲线数据提取', icon: ScanLine },
+    { href: toolHref('ugr-calculator.html'), label: 'UGR', desc: '灯具眩光值计算', icon: Lightbulb },
+    { href: toolHref('multi-function-lighting-calculator.html'), label: '照明计算', desc: '多功能照明计算器', icon: Calculator },
+    { href: toolHref('mixed-color-temperature-calculator.html'), label: '混色温', desc: '混色与色容差', icon: Blend },
+  ],
+}
+
+const topLinks: NavItem[] = [
+  { path: '/', label: '首页', desc: '', icon: LayoutGrid },
+  { path: '/feedback', label: '留言', desc: '', icon: MessageSquare },
+  { path: '/about', label: '关于', desc: '', icon: Info },
 ]
+
+function NavDropdown({ group, mobile, onNavigate }: { group: NavGroup; mobile?: boolean; onNavigate?: () => void }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+
+  // 点击下拉外部关闭；移动端点击任一项后连同汉堡菜单一起收起
+  useEffect(() => {
+    if (!open) return
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [open])
+
+  const Icon = group.icon
+  const closeAll = () => { setOpen(false); onNavigate?.() }
+  const menu = (
+    <div className={mobile
+      ? 'mt-1 space-y-0.5 pl-3'
+      : 'absolute left-0 top-full z-50 mt-1 w-60 rounded-lg border border-border bg-surface-elevated p-1.5 shadow-xl'}>
+      {group.items.map((item) => {
+        const I = item.icon
+        const inner = (
+          <>
+            <I className="w-4 h-4 shrink-0 text-primary-light" />
+            <span className="min-w-0">
+              <span className="block truncate text-sm font-medium">{item.label}</span>
+              <span className="block truncate text-[11px] text-text-muted">{item.desc}</span>
+            </span>
+          </>
+        )
+        const cls = 'flex items-center gap-2 rounded-md px-2.5 py-2 text-text-secondary transition-colors hover:bg-primary-dark/20 hover:text-primary-light'
+        if (item.href) {
+          return (
+            <a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer" onClick={closeAll} className={cls} title={`${item.label}（新窗口打开）`}>
+              {inner}
+            </a>
+          )
+        }
+        return (
+          <Link key={item.path} to={item.path || '/'} onClick={closeAll} className={cls}>
+            {inner}
+          </Link>
+        )
+      })}
+    </div>
+  )
+
+  if (mobile) {
+    return (
+      <div ref={ref} className="space-y-1">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-text-secondary transition-all hover:bg-surface-elevated hover:text-text-primary"
+        >
+          <Icon className="w-5 h-5" />
+          {group.label}
+          <ChevronDown className={`ml-auto w-4 h-4 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </button>
+        {open && menu}
+      </div>
+    )
+  }
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        className={`flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-all ${
+          open ? 'bg-primary-dark/30 text-primary-light' : 'text-text-secondary hover:bg-surface-elevated hover:text-text-primary'
+        }`}
+      >
+        <Icon className="w-4 h-4" />
+        <span className="hidden lg:inline whitespace-nowrap">{group.label}</span>
+        <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && menu}
+    </div>
+  )
+}
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -47,33 +155,25 @@ export default function Header() {
         </Link>
 
         <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((link) => {
-            const isActive = !!link.path && location.pathname === link.path
+          {topLinks.slice(0, 1).map((link) => {
+            const isActive = location.pathname === link.path
             const Icon = link.icon
-            const cls = `flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
-              isActive
-                ? 'text-primary-light bg-primary-dark/30'
-                : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
-            }`
-            if (link.href) {
-              return (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cls}
-                  title={`${link.label}（新窗口打开）`}
-                >
-                  <Icon className="w-4 h-4" />
-                  <span className="hidden lg:inline">{link.label}</span>
-                </a>
-              )
-            }
             return (
-              <Link key={link.path} to={link.path || '/'} className={cls}>
+              <Link key={link.path} to={link.path || '/'} className={`flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${isActive ? 'text-primary-light bg-primary-dark/30' : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'}`}>
                 <Icon className="w-4 h-4" />
-                <span className="hidden lg:inline">{link.label}</span>
+                <span className="hidden lg:inline whitespace-nowrap">{link.label}</span>
+              </Link>
+            )
+          })}
+          <NavDropdown group={calcGroup} />
+          <NavDropdown group={toolGroup} />
+          {topLinks.slice(1).map((link) => {
+            const isActive = location.pathname === link.path
+            const Icon = link.icon
+            return (
+              <Link key={link.path} to={link.path || '/'} className={`flex items-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${isActive ? 'text-primary-light bg-primary-dark/30' : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'}`}>
+                <Icon className="w-4 h-4" />
+                <span className="hidden lg:inline whitespace-nowrap">{link.label}</span>
               </Link>
             )
           })}
@@ -86,7 +186,7 @@ export default function Header() {
             title="返回 power-knowledge.tech 站群入口"
           >
             <House className="h-4 w-4" />
-            <span className="hidden lg:inline">站群入口</span>
+            <span className="hidden lg:inline whitespace-nowrap">站群入口</span>
           </a>
           <ThemeSwitcher />
         </nav>
@@ -103,41 +203,36 @@ export default function Header() {
       {mobileOpen && (
         <div className="md:hidden bg-surface border-b border-border">
           <div className="px-4 py-3 space-y-1">
-            {navLinks.map((link) => {
-              const isActive = !!link.path && location.pathname === link.path
+            {topLinks.slice(0, 1).map((link) => {
+              const isActive = location.pathname === link.path
               const Icon = link.icon
-              const cls = `flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all ${
-                isActive
-                  ? 'text-primary-light bg-primary-dark/30'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'
-              }`
-              if (link.href) {
-                return (
-                  <a
-                    key={link.href}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setMobileOpen(false)}
-                    className={cls}
-                  >
-                    <Icon className="w-5 h-5" />
-                    {link.label} ↗
-                  </a>
-                )
-              }
               return (
-                <Link
-                  key={link.path}
-                  to={link.path || '/'}
-                  onClick={() => setMobileOpen(false)}
-                  className={cls}
-                >
+                <Link key={link.path} to={link.path || '/'} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all ${isActive ? 'text-primary-light bg-primary-dark/30' : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'}`}>
                   <Icon className="w-5 h-5" />
                   {link.label}
                 </Link>
               )
             })}
+            <NavDropdown group={calcGroup} mobile onNavigate={() => setMobileOpen(false)} />
+            <NavDropdown group={toolGroup} mobile onNavigate={() => setMobileOpen(false)} />
+            {topLinks.slice(1).map((link) => {
+              const isActive = location.pathname === link.path
+              const Icon = link.icon
+              return (
+                <Link key={link.path} to={link.path || '/'} onClick={() => setMobileOpen(false)} className={`flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-all ${isActive ? 'text-primary-light bg-primary-dark/30' : 'text-text-secondary hover:text-text-primary hover:bg-surface-elevated'}`}>
+                  <Icon className="w-5 h-5" />
+                  {link.label}
+                </Link>
+              )
+            })}
+            <a
+              href="https://power-knowledge.tech/"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-text-secondary transition-all hover:bg-surface-elevated hover:text-text-primary"
+            >
+              <House className="w-5 h-5" />
+              站群入口
+            </a>
           </div>
         </div>
       )}

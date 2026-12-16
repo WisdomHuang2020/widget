@@ -1,6 +1,6 @@
 # Power Widget 设计规格（Design Spec）
 
-> 版本：v2.4.14（当前发布版；v2.4.6 为首次转码基准）  
+> 版本：v2.4.15（当前发布版；v2.4.6 为首次转码基准）  
 > 设计来源：用户确认的「A 站群同款 · 深墨 teal」方案，以及当前已上线页面的实拍截图  
 > 证据文件：`.workbuddy/tmp/hero-v243.png`、`.workbuddy/tmp/sdcm-teal.png`、`.workbuddy/tmp/spectrum-teal.png`、`.workbuddy/tmp/ugr-teal.png`  
 > 置信度声明：当前会话未检测到 Ardot MCP，无法读取设计节点的声明值（精确色值、间距、字阶均为推断自截图与已落地 CSS）。因此本规格属于**中高置信度视觉规格**，不是节点级像素契约。
@@ -30,7 +30,9 @@
 Power Widget
 ├── 顶部固定导航
 │   ├── 品牌区：BrandMark + Power Widget + 版本徽标
-│   ├── 主导航：首页 / 切相调压 / 电池估算 / 色容差 / 光谱提取 / UGR / 照明计算 / 混色温 / 留言 / 关于
+│   ├── 主导航（v2.4.15 方案 B）：首页 / 在线计算▾ / 独立工具▾ / 留言 / 关于
+│   │   ├── 在线计算▾：切相调压、电池估算
+│   │   └── 独立工具▾：色容差、光谱提取、UGR、照明计算、混色温
 │   ├── 站群入口：power-knowledge.tech（新标签页）
 │   └── 主题切换：ThemeSwitcher
 ├── 首页
@@ -62,7 +64,7 @@ Power Widget
 | 位置 | 文案 | 形式 |
 |---|---|---|
 | 品牌 | `Power Widget` + `v{__APP_VERSION__}` | React Link + 版本徽标 |
-| 主导航 | 首页、切相调压、电池估算、色容差、光谱提取、UGR、照明计算、混色温、留言、关于 | 站内路由 + 5 款工具新窗口外链 |
+| 主导航 | 首页 / 在线计算▾ / 独立工具▾ / 留言 / 关于 | 两个下拉按钮：在线计算含 2 项站内路由，独立工具含 5 款新窗口外链；其余为站内路由。点击展开，点击外部关闭，桌面与移动端共用分组数据 |
 | 右侧 | 站群入口、主题切换 | 外链 + 下拉 |
 
 ### 3.2 首页 Hero
@@ -149,7 +151,7 @@ Power Widget
 
 | 组件 | 文件 | 职责 | 设计约束 |
 |---|---|---|---|
-| `Header` | `src/components/Header.tsx` | 固定导航、版本徽标、主题入口 | `h-16`、`bg-surface`、active 项 `text-primary-light bg-primary-dark/30` |
+| `Header` | `src/components/Header.tsx` | 固定导航、版本徽标、主题入口 | `h-16`、`bg-surface`、active 项 `text-primary-light bg-primary-dark/30`；内置 `NavDropdown` 组件渲染两个工具下拉，标签 `whitespace-nowrap` 防折行 |
 | `BrandMark` | `src/components/BrandMark.tsx` | 站点图标 | 与站群图标一致，承担跨站辨识 |
 | `ThemeSwitcher` | `src/components/ThemeSwitcher.tsx` | 8 套主题切换 | 只写 `html[data-theme]` |
 | `ToolCard` | `src/components/ToolCard.tsx` | 首页工具卡统一实现 | 同一套 class，支持站内 Link 与外链 a |
@@ -187,6 +189,7 @@ Power Widget
 | 主按钮悬浮 | 背景 `primary → primary-light` |
 | 次按钮悬浮 | 边框变 `primary-light` |
 | 导航项 active | `text-primary-light bg-primary-dark/30` |
+| 工具下拉 | 点击展开 / 点击外部关闭；箭头 `rotate-180`；菜单项悬浮 `bg-primary-dark/20` + `text-primary-light` |
 | Hero 标签圆点 | `animate-pulse` |
 | 主题切换 | 即时覆盖 CSS 变量，无重排 |
 | 独立工具 | `target="_blank" rel="noopener noreferrer"`，保留单文件 HTML 行为 |
