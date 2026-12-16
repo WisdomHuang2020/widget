@@ -44,6 +44,7 @@ h3{font-size:15px;margin:0 0 12px;color:#e8e8e8}
 .mid-grid{display:grid;grid-template-columns:minmax(320px,.9fr) minmax(0,1.5fr);gap:20px;align-items:stretch;margin-bottom:18px}
 .mid-left{min-width:0;display:flex;flex-direction:column;gap:16px;height:100%}
 .mid-left > .result-card{flex:0 0 auto}
+.mid-left > .sdcm-section{flex:1;min-height:0;display:flex;flex-direction:column}
 .mid-grid .center-card.wide{height:100%}
 .mid-grid .cie-card{height:100%;display:flex;flex-direction:column}
 .cie-canvas-wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;width:100%;margin:0 auto}
@@ -93,6 +94,8 @@ tr:last-child td{border-bottom:none}
 .sdcm-grid .v{font-size:15px;font-weight:600;color:var(--txt);white-space:nowrap}
 .sdcm-grid .hl .v{color:var(--amber)}
 .sdcm-note{font-size:10.5px;color:var(--dim);margin-top:7px;line-height:1.5}
+.mid-left > .sdcm-section > .result-card{flex:1;display:flex;flex-direction:column;min-height:0}
+.mid-left .sdcm-box{flex:1;display:flex;flex-direction:column;justify-content:center}
 .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 .btn-primary:hover{filter:brightness(1.08);border-color:var(--primary)}
 .cie-card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px}
