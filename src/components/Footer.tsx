@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, Info, House, Palette, ScanLine, Lightbulb, Calculator } from 'lucide-react'
+import { Waves, BatteryCharging, Info, House, Palette, ScanLine, Lightbulb, Calculator, Blend } from 'lucide-react'
 import BrandMark from './BrandMark'
 import { toolHref } from '../lib/toolLinks'
 
@@ -14,7 +14,7 @@ export default function Footer() {
               <span className="font-bold text-text-primary">Power Widget</span>
             </div>
             <p className="text-text-secondary text-sm leading-relaxed">
-              面向电源、照明与光学工程的在线工具集，涵盖切相调压、电池选型、色容差、光谱提取、UGR 眩光与多功能照明计算。
+              面向电源、照明与光学工程的在线工具集，涵盖切相调压、电池选型、色容差、光谱提取、UGR 眩光、多功能照明与混色温计算。
             </p>
             {/* 返回站群入口（2026-11-02 新增）：本站是 power-knowledge.tech 站群的子站。
                 图标用 `House` —— lucide-react 0.487 里 `Home` 已改名，写 `Home` 会构建失败。
@@ -75,6 +75,14 @@ export default function Footer() {
                 className="flex items-center gap-2 text-text-secondary hover:text-primary-light text-sm transition-colors"
               >
                 <Calculator className="w-4 h-4" /> 多功能照明计算
+              </a>
+              <a
+                href={toolHref('mixed-color-temperature-calculator.html')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-2 text-text-secondary hover:text-primary-light text-sm transition-colors"
+              >
+                <Blend className="w-4 h-4" /> 混色温计算
               </a>
             </div>
           </div>

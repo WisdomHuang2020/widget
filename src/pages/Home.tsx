@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator, Blend } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
 import ToolCard from '../components/ToolCard'
 
@@ -51,6 +51,13 @@ const standaloneTools = [
     subtitle: 'Multi-Function Lighting',
     desc: '输入光谱功率分布，综合计算色坐标、色温、显色指数、色容差与光度学参数，并给出可复制的结果表。',
   },
+  {
+    href: toolHref('mixed-color-temperature-calculator.html'),
+    icon: Blend,
+    title: '混色温计算器',
+    subtitle: 'Mixed CCT Calculator',
+    desc: '按 CIE 1931 三刺激值相加法混合两路光源，可调占空比给出混合色坐标、光通量与 CCT，并生成目标色温混色表与色容差。',
+  },
 ]
 
 const principles = [
@@ -92,7 +99,7 @@ export default function Home() {
             收进一个干净的工具集
           </h1>
           <p className="text-text-secondary text-base leading-relaxed mb-8 max-w-2xl">
-            面向电源、照明与光学工程的在线工具集：切相调压、电池续航、色容差、光谱提取与 UGR 眩光均可在此完成。
+            面向电源、照明与光学工程的在线工具集：切相调压、电池续航、色容差、光谱提取、UGR 眩光与混色温计算均可在此完成。
             计算类工具给出公式、假设与边界条件，结果可手工复核 —— 用于方案阶段快速定量，而不是替代实测。
           </p>
           <div className="flex flex-wrap gap-3">
@@ -109,7 +116,7 @@ export default function Home() {
               锂电池续航估算 <ArrowRight className="w-4 h-4" />
             </Link>
           </div>
-          {/* Hero 文案列出 5 款工具，这里补齐另外 3 款的入口，避免只有 2 个按钮自相矛盾。
+          {/* Hero 文案列出 6 款工具，这里补齐全部独立工具入口，避免只有 2 个按钮自相矛盾。
               次级链接不抢主 CTA 的视觉重量，外链统一开新窗口。 */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-muted">
             <span>独立工具：</span>

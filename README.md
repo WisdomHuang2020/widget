@@ -16,14 +16,15 @@
 | 光谱数据提取工具 | `/tools/spectrum-extract.html` | 独立单文件 HTML：从光谱曲线图片定标坐标轴、提取曲线并导出 CSV |
 | UGR 灯具眩光值计算器 | `/tools/ugr-calculator.html` | 独立单文件 HTML：IES LM-63 → CIE 190:2010 目录法完整 UGR 数表，可导出 CSV |
 | 多功能照明计算器 | `/tools/multi-function-lighting-calculator.html` | 独立单文件 HTML：输入 SPD，综合计算色度、色温、显色指数与光度参数 |
+| 混色温计算器 | `/tools/mixed-color-temperature-calculator.html` | 独立单文件 HTML：两路光源三刺激值相加，可调占空比求混合色坐标 / 光通量 / CCT，并生成目标色温混色表与色容差 |
 | 读者留言 | `/feedback` | 读者指出计算错误或文档疏漏。留言不公开，仅作者在后台可见 |
 | 后台 | `/admin` | 留言查看 / 标记 / 归档 / 删除、修改密码。不在导航中露出，直达访问 |
 | 关于 | `/about` | 公式出处、假设口径、已知偏差方向、免责声明 |
 
-四款独立工具是原样发布的单文件 HTML，放在 `public/tools/`，不经过 React 路由；
+五款独立工具是原样发布的单文件 HTML，放在 `public/tools/`，不经过 React 路由；
 在 GitHub Pages 兜底站上 URL 前缀为 `/widget/tools/`。
 默认配色与主站对齐（深墨 teal + 琥珀强调），但仍为零依赖单文件，不加载任何外部资源。
-四款工具页头均带「返回入口网站」按钮，指向 `https://www.widget.power-knowledge.tech/`；
+五款工具页头均带「返回入口网站」按钮，指向 `https://www.widget.power-knowledge.tech/`；
 同时提供 8 套主题切换，与主站共用 `pk-theme` 键（也支持 `?theme=` 指定），算法脚本不受影响。
 
 ## 技术栈

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import ThemeSwitcher from './ThemeSwitcher'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator } from 'lucide-react'
+import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend } from 'lucide-react'
 import BrandMark from './BrandMark'
 import { toolHref } from '../lib/toolLinks'
 
@@ -20,6 +20,7 @@ const navLinks: NavItem[] = [
   { href: toolHref('spectrum-extract.html'), label: '光谱提取', icon: ScanLine },
   { href: toolHref('ugr-calculator.html'), label: 'UGR', icon: Lightbulb },
   { href: toolHref('multi-function-lighting-calculator.html'), label: '照明计算', icon: Calculator },
+  { href: toolHref('mixed-color-temperature-calculator.html'), label: '混色温', icon: Blend },
   { path: '/feedback', label: '留言', icon: MessageSquare },
   { path: '/about', label: '关于', icon: Info },
 ]
