@@ -130,20 +130,20 @@ jobs:
           # 上传前先备份现有站点，留退路（失败不阻断部署）
           $SSH_CMD "tar czf ~/webroot-backup-widget-\$(date +%F-%H%M%S).tar.gz -C '$LH_ROOT' . 2>/dev/null || true"
 
-          # 清空目标目录（保留 .deployed-version，稍后由本步骤重写）。
-          # 目的：产物文件名带内容哈希，纯增量解包会让旧版 index-*.js 永久残留
-          # （实测 2026-09-26：线上留了 9-21 的两个 ~1 MB 孤儿文件）。
-          # 备份已在上一行完成；此处用 find -delete 而非 `rm -rf "$LH_ROOT"`，
-          # 避免误删 web 根目录本身（若变量为空则后果不堪设想）。
-          $SSH_CMD "find '$LH_ROOT' -mindepth 1 -maxdepth 1 ! -name '.deployed-version' -exec rm -rf {} +"
+          # 上传方式（2026-12-20 改）：本地打 tar.gz → scp 到服务器 → 暂存目录解包 → 原子替换。
+          # 不再用「先清空线上目录 + tar | ssh tar 流式上传」：流式 tar 两次中途断流，
+          # 且断流时线上目录已被清空，整站直接 403/500。
+          # 现在解包与校验都在 ${LH_ROOT}.new 里完成，最后两步 mv 才切换，失败不影响线上。
+          tar czf "/tmp/widget-dist-$ART_VER.tar.gz" -C dist .
+          scp -P "$PORT" -i "$HOME/.ssh/lh_key" -o BatchMode=yes -o ConnectTimeout=20 \
+            "/tmp/widget-dist-$ART_VER.tar.gz" "$LH_USER@$LH_HOST:widget-dist-$ART_VER.tar.gz"
 
-          # 流式上传：tar over ssh。--no-same-owner：不要把 runner 的 uid/gid 带到线上。
-          tar czf - -C dist . | $SSH_CMD "tar xzf - --no-same-owner -C '$LH_ROOT'"
-          $SSH_CMD "chown -R $WEB_OWNER:$WEB_OWNER '$LH_ROOT'" || true
-
-          # 上传成功后写入版本哨兵，供下一次部署做降级比对
-          $SSH_CMD "printf '%s\n' '$ART_VER' > '$LH_ROOT/.deployed-version'"
-          echo "已写入版本哨兵：$LH_ROOT/.deployed-version = $ART_VER"
+          # 远端原子替换脚本以 base64 内嵌，避免 YAML 块缩进与 heredoc 冲突
+          echo 'c2V0IC1ldW8gcGlwZWZhaWwKOiAiJHtBUlRfVkVSOj99IiAiJHtMSF9ST09UOj99IiAiJHtXRUJfT1dORVI6P30iClRBUkZJTEU9IiRIT01FL3dpZGdldC1kaXN0LSR7QVJUX1ZFUn0udGFyLmd6IgpTVEFHRT0iJHtMSF9ST09UfS5uZXciClBSRVY9IiR7TEhfUk9PVH0ucHJldiIKdGVzdCAtZiAiJFRBUkZJTEUiCnJtIC1yZiAiJFNUQUdFIjsgbWtkaXIgLXAgIiRTVEFHRSIKdGFyIHh6ZiAiJFRBUkZJTEUiIC1DICIkU1RBR0UiIC0tbm8tc2FtZS1vd25lcgpwcmludGYgJyVzXG4nICIkQVJUX1ZFUiIgPiAiJFNUQUdFLy5kZXBsb3llZC12ZXJzaW9uIgpjaG93biAtUiAiJFdFQl9PV05FUjokV0VCX09XTkVSIiAiJFNUQUdFIgpybSAtcmYgIiRQUkVWIgppZiBbIC1kICIkTEhfUk9PVCIgXTsgdGhlbiBtdiAiJExIX1JPT1QiICIkUFJFViI7IGZpCm12ICIkU1RBR0UiICIkTEhfUk9PVCIKcm0gLWYgIiRUQVJGSUxFIgp0ZXN0IC1mICIkTEhfUk9PVC9pbmRleC5odG1sIgp0ZXN0IC1mICIkTEhfUk9PVC8uZGVwbG95ZWQtdmVyc2lvbiIKcm0gLXJmICIkUFJFViIKcm0gLWYgIiRIT01FL2RlcGxveS13aWRnZXQuc2giCg==' | base64 -d > /tmp/deploy-widget.sh
+          scp -P "$PORT" -i "$HOME/.ssh/lh_key" -o BatchMode=yes -o ConnectTimeout=20 \
+            /tmp/deploy-widget.sh "$LH_USER@$LH_HOST:deploy-widget.sh"
+          $SSH_CMD "ART_VER='$ART_VER' LH_ROOT='$LH_ROOT' WEB_OWNER='$WEB_OWNER' bash ~/deploy-widget.sh"
+          echo "已原子替换 $LH_ROOT 并写入版本哨兵：$LH_ROOT/.deployed-version = $ART_VER"
 
       # ⚠️ 自检步骤：只做体检，绝不当门禁（境外 TLS 可能被中间设备中断，
       # 而部署本身已成功）。硬门禁只保留在 Deployment 步，本步骤失败只出 warning。
