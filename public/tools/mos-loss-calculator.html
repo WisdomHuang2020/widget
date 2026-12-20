@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<!-- pk-theme-script-start -->
+<script data-tool-theme="1">
+(function(){
+  var ids=['dark-teal','blue','navy-tech','graphite','warm-paper','forest','indigo','sea-salt'];
+  var q=new URLSearchParams(location.search).get('theme');
+  var s=null;try{s=localStorage.getItem('pk-theme')}catch(e){}
+  var id=ids.indexOf(q)>=0?q:(ids.indexOf(s)>=0?s:'dark-teal');
+  document.documentElement.setAttribute('data-theme',id);
+  document.addEventListener('DOMContentLoaded',function(){
+    var sel=document.querySelector('.tool-theme-select');if(sel)sel.value=id;
+  });
+})();
+</script>
+<!-- pk-theme-script-end -->
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOS损耗计算书 · LSD65R380GF</title>
+<meta name="description" content="LSD65R380GF 功率 MOSFET 损耗计算书：基于 100℃ 结温假设，涵盖开关交叉损耗、导通损耗、驱动损耗、体二极管损耗的公式推导与结果汇总；含 ZVS 修正系数与反向恢复损耗，参数可编辑并实时重算。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f5c8c'/%3E%3Ctext x='16' y='22' font-size='16' font-family='Georgia' font-style='italic' fill='white' text-anchor='middle'%3EP%3C/text%3E%3C/svg%3E">
+<style>
+  /* 公式数字：Georgia 是 old-style 数字（0/1/2 高低不齐、带降部），观感歪扭。
+     这里只把「数字 + 小数点 + 运算符」映射到等高、等宽的无衬线字体，
+     与结果框 / k 值 / 单位使用的字体保持一致；数学符号仍用衬线斜体。 */
+  @font-face{
+    font-family:"MOS Fig";
+    src:local("Segoe UI"),local("Helvetica Neue"),local("Arial"),local("Liberation Sans");
+    unicode-range:U+0030-0039,U+002E,U+00B2,U+00D7,U+00B7,U+2212,U+002B,U+003D,U+0028,U+0029;
+  }
+  :root{
+    --ink:#1a2b3c; --ink-2:#43566a; --ink-3:#7a8ba0;
+    --accent:#0f5c8c; --accent-2:#0e7490; --accent-bg:#eef6fb;
+    --line:#dfe6ee; --card:#ffffff; --bg:#f4f6f9;
+    --warn-bg:#fff7e8; --warn-ink:#8a5a00; --warn-line:#f0d9a8;
+    --ok:#0e7a3d;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:"Segoe UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.7; font-size:15px;
+  }
+  .page{max-width:960px; margin:0 auto; padding:32px 20px 64px}
+
+  /* ---------- header ---------- */
+  .doc-head{
+    background:linear-gradient(135deg,#0d4f7a,#0f5c8c 55%,#127a9e);
+    color:#fff; border-radius:14px; padding:34px 36px 28px; margin-bottom:26px;
+    box-shadow:0 8px 24px rgba(13,79,122,.25);
+  }
+  .doc-head .doc-tag{font-size:12px; letter-spacing:3px; opacity:.85; margin-bottom:6px}
+  .doc-head h1{font-size:30px; font-weight:700; letter-spacing:1px}
+  .doc-head .sub{margin-top:8px; font-size:13px; opacity:.85}
+  .chips{display:flex; flex-wrap:wrap; gap:10px; margin-top:18px}
+  .chip{
+    background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.28);
+    border-radius:999px; padding:4px 14px; font-size:13px; backdrop-filter:blur(2px);
+  }
+  .chip b{font-weight:600}
+
+  /* ---------- editable toolbar ---------- */
+  .toolbar{
+    display:flex; flex-wrap:wrap; align-items:center; gap:12px;
+    background:#fff; border:1px solid var(--line); border-left:4px solid var(--accent-2);
+    border-radius:10px; padding:12px 18px; margin-bottom:22px;
+  }
+  .toolbar .tb-txt{flex:1; min-width:240px; font-size:13px; color:var(--ink-2)}
+  .toolbar .tb-txt strong{color:var(--accent); font-size:14px; margin-right:8px}
+  .toolbar .tb-txt small{display:block; color:var(--ink-3); font-size:11.5px; margin-top:2px}
+  .toolbar button{
+    background:var(--accent); color:#fff; border:0; border-radius:8px; padding:7px 16px;
+    font-size:13px; font-family:inherit; cursor:pointer; white-space:nowrap;
+  }
+  .toolbar button.ghost{background:#eef3f7; color:var(--accent)}
+  .toolbar button:hover{filter:brightness(1.08)}
+  .toolbar .status{font-size:12px; color:var(--ok); min-width:70px; text-align:right}
+  .toolbar .status.bad{color:#b23c17}
+
+  /* ---------- summary strip ---------- */
+  .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:26px}
+  .kpi{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px 18px; box-shadow:0 1px 3px rgba(26,43,60,.05)}
+  .kpi .k{font-size:12px; color:var(--ink-3); margin-bottom:4px}
+  .kpi .v{font-size:22px; font-weight:700; color:var(--accent)}
+  .kpi .v small{font-size:13px; font-weight:400; color:var(--ink-2); margin-left:3px}
+  .kpi .note{font-size:11px; color:var(--ink-3); margin-top:2px}
+
+  /* ---------- sections ---------- */
+  section{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:26px 30px; margin-bottom:22px; box-shadow:0 1px 3px rgba(26,43,60,.05)}
+  h2{font-size:19px; color:var(--accent); padding-bottom:10px; border-bottom:2px solid var(--accent); margin-bottom:18px; display:flex; align-items:baseline; gap:10px; flex-wrap:wrap}
+  h2 .no{background:var(--accent); color:#fff; font-size:13px; border-radius:6px; padding:1px 9px; transform:translateY(-1px)}
+  .badge-edit{font-size:11px; font-weight:600; color:#0e7490; background:#e5f5f8; border:1px solid #b9e0e8; border-radius:999px; padding:2px 10px; margin-left:auto}
+  h3{font-size:16px; color:var(--ink); margin:22px 0 12px; padding-left:10px; border-left:4px solid var(--accent-2)}
+  p.desc{color:var(--ink-2); font-size:13.5px; margin-bottom:14px}
+
+  /* ---------- tables ---------- */
+  .tbl-scroll{overflow-x:auto; margin:6px 0 4px}
+  table{width:100%; border-collapse:collapse; font-size:13.5px; min-width:520px}
+  th{background:#f0f4f8; color:var(--ink-2); font-weight:600; text-align:left; padding:8px 12px; border:1px solid var(--line); white-space:nowrap}
+  td{padding:7px 12px; border:1px solid var(--line); vertical-align:middle}
+  tr:nth-child(even) td{background:#fafcfd}
+  td.num, th.num{text-align:right; white-space:nowrap}
+  td.center{text-align:center}
+  .sym{font-family:"MOS Fig",Georgia,"Times New Roman",serif; font-style:italic; white-space:nowrap}
+  .sym sub{font-style:normal; font-size:.72em; color:var(--ink-2)}
+  .val{font-weight:700; color:var(--accent); white-space:nowrap}
+  .unit{color:var(--ink-3); white-space:nowrap}
+
+  /* ---------- editable inputs ---------- */
+  input.p{
+    width:96px; max-width:100%; padding:4px 8px; text-align:right;
+    border:1px dashed #b6c9d9; border-bottom:2px solid var(--accent);
+    border-radius:6px; background:#f7fbfe; color:var(--accent);
+    font-weight:700; font-size:14px; font-family:inherit; font-variant-numeric:tabular-nums;
+    transition:background .15s, border-color .15s;
+  }
+  input.p:hover{background:#fff; border-color:var(--accent)}
+  input.p:focus{outline:2px solid rgba(15,92,140,.22); border-style:solid; background:#fff}
+  input.p.invalid{border-color:#c0392b; background:#fff4f2; color:#b23c17}
+  input.p.changed{background:#fff6e6; border-bottom-color:#c2571a}
+  input.p::-webkit-outer-spin-button, input.p::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  input.p[type=number]{-moz-appearance:textfield; appearance:textfield}
+  .edit-hint{font-size:12px; color:var(--ink-3); margin:8px 2px 0}
+
+  /* ---------- formula blocks ---------- */
+  .formula{
+    display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+    background:var(--accent-bg); border:1px solid #d4e6f2; border-radius:10px;
+    padding:14px 18px; margin:10px 0;
+    font-family:"MOS Fig",Georgia,"Times New Roman",serif; font-size:17px; overflow-x:auto;
+    font-variant-numeric:lining-nums tabular-nums; font-feature-settings:"lnum" 1,"tnum" 1;
+  }
+  .formula .lhs{font-style:italic; font-weight:600; white-space:nowrap}
+  .formula .lhs sub{font-style:normal; font-size:.7em}
+  .formula .op{color:var(--ink-3); font-size:15px}
+  .formula .expr{display:flex; align-items:center; gap:6px; flex-wrap:nowrap; white-space:nowrap}
+  /* 代入数值式：数字与单位整段统一为等高、等宽的无衬线字体，排版最规整 */
+  .formula .expr[data-expr]{
+    font-family:"Segoe UI","Microsoft YaHei",Arial,Helvetica,sans-serif;
+    font-style:normal; font-variant-numeric:lining-nums tabular-nums;
+    font-feature-settings:"lnum" 1,"tnum" 1;
+  }
+  /* 代入数值式含内联 k 值：改行内流，避免 flex 把数字拆成独立项 */
+  .formula .expr.k-inline{display:block; gap:0; line-height:1.5}
+  .formula .eq{color:var(--ink-3); padding:0 2px}
+  .formula .res{
+    margin-left:auto; background:var(--accent); color:#fff; font-family:"Segoe UI","Microsoft YaHei",sans-serif;
+    font-size:15px; font-weight:700; border-radius:8px; padding:3px 14px; white-space:nowrap;
+  }
+  .formula .res small{font-weight:400; opacity:.85}
+  .formula .res.calc{background:#0e7490}
+  .mvar{font-style:italic; white-space:nowrap}
+  .mvar sub{font-style:normal; font-size:.7em}
+  sup{font-size:.7em}
+  .frac{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; margin:0 3px; line-height:1.25}
+  .frac .num{border-bottom:1.4px solid currentColor; padding:0 6px 1px}
+  .frac .den{padding:1px 6px 0}
+  .paren{font-size:34px; font-weight:300; color:var(--ink-3); font-family:"Segoe UI",sans-serif; transform:translateY(1px)}
+  .fnote{font-size:12px; color:var(--ink-3); margin:6px 2px 14px}
+  .fnote b{color:var(--ink-2)}
+
+  /* ---------- stage list ---------- */
+  .stages{margin:12px 0 6px}
+  .stage{display:flex; gap:14px; align-items:flex-start; padding:10px 0; border-bottom:1px dashed var(--line)}
+  .stage:last-child{border-bottom:none}
+  .stage .t{
+    flex:0 0 58px; text-align:center; font-family:"MOS Fig",Georgia,serif; font-style:italic; font-weight:700;
+    color:#fff; background:var(--accent-2); border-radius:8px; padding:2px 0; margin-top:2px;
+  }
+  .stage .body{flex:1}
+  .stage .body .name{font-weight:600; font-size:14px}
+  .stage .body .detail{font-size:12.5px; color:var(--ink-2)}
+  .stage .tv{flex:0 0 auto; font-size:14px; font-weight:700; color:var(--accent); white-space:nowrap; margin-top:2px}
+
+  /* ---------- loss bar ---------- */
+  .bar-wrap{margin:18px 0 8px}
+  .bar{display:flex; height:34px; border-radius:8px; overflow:hidden; box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+  .bar div{display:flex; align-items:center; justify-content:center; font-size:11px; color:#fff; white-space:nowrap; overflow:hidden; transition:width .25s ease}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:12px; font-size:12.5px; color:var(--ink-2)}
+  .dot{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px}
+  .b1{background:#0f5c8c}.b2{background:#127a9e}.b3{background:#5aa9d6}.b4{background:#c2571a}.b5{background:#e39a3b}.b6{background:#9aa7b5}.b7{background:#687f92}.b8{background:#8a6bb1}
+
+  /* total row */
+  .total-row td{background:var(--accent-bg); font-weight:700; border-top:2px solid var(--accent)}
+  .total-row td .val{font-size:15px}
+  .k-tag{font-size:10px; font-weight:600; color:#0e7490; background:#e5f5f8; border:1px solid #b9e0e8; border-radius:4px; padding:1px 5px; margin-left:3px; white-space:nowrap}
+
+  /* ---------- warn box ---------- */
+  .warn{
+    background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink);
+    border-radius:10px; padding:14px 18px; font-size:13.5px; margin:14px 0;
+  }
+  .warn b{font-weight:700}
+  .warn ul{margin:6px 0 0 22px}
+  .warn li{margin:3px 0}
+
+  /* ---------- MOS 型号（可编辑） ---------- */
+  .model-box{
+    display:flex; flex-wrap:wrap; gap:10px 18px; align-items:center; justify-content:space-between;
+    background:linear-gradient(100deg,#f2f8fd,#fbfdff); border:1px solid #d7e6f1;
+    border-left:4px solid var(--accent); border-radius:10px; padding:12px 18px; margin:0 0 14px;
+  }
+  .model-box .mt{font-size:14px; font-weight:700; color:var(--accent); margin-bottom:2px}
+  .model-box p{font-size:12.5px; color:var(--ink-2); max-width:620px}
+  .model-ctl{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap}
+  input.p.model{width:196px; text-align:left; letter-spacing:.2px}
+  .model-box .badge-edit{margin-left:0}
+  /* 结果数值后的单位 */
+  .stage .tv small{font-size:11px; font-weight:400; color:var(--ink-2); margin-left:1px}
+  .val small{font-size:11px; font-weight:400; color:var(--ink-3); margin-left:2px}
+  /* ---------- ZVS mode ---------- */
+  .zvs-box{
+    display:flex; flex-wrap:wrap; gap:12px 18px; align-items:center; justify-content:space-between;
+    background:linear-gradient(100deg,#eff8fb,#f7fcfd); border:1px solid #c9e3ec;
+    border-left:4px solid var(--accent-2); border-radius:10px; padding:14px 18px; margin:0 0 20px;
+  }
+  .zvs-box .zt{font-size:14px; font-weight:700; color:var(--accent); margin-bottom:3px}
+  .zvs-box p{font-size:12.5px; color:var(--ink-2); max-width:660px}
+  .zvs-box .k-eq{font-family:"MOS Fig",Georgia,serif; font-style:italic}
+  .zvs-ctl{display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap}
+  .zvs-controls{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .k-badge{
+    display:flex; flex-direction:column; gap:1px; background:#fff;
+    border:1px solid #c9e3ec; border-left:3px solid var(--accent-2);
+    border-radius:8px; padding:6px 13px; white-space:nowrap;
+    box-shadow:0 1px 3px rgba(16,74,102,.06);
+  }
+  .k-badge .kb-label{font-size:11px; font-weight:600; color:var(--ink-3); letter-spacing:.2px}
+  .k-badge .kb-eq{font-family:"MOS Fig",Georgia,serif; font-style:italic; font-size:15px; font-weight:700; color:var(--accent)}
+  .k-badge .kb-eq b{font-size:20px; line-height:1.15;
+    font-family:"Segoe UI",Arial,Helvetica,sans-serif; font-style:normal}
+  /* 公式中直接写入 k 的当前取值；用无衬线加粗数字，避免 Georgia 的 0 被看成字母 o */
+  .k-val, .k-val span, .k-num{font-family:"Segoe UI",Arial,Helvetica,sans-serif;
+    font-style:normal; font-weight:700; color:var(--accent)}
+  select.p{
+    border:1px dashed #b6c9d9; border-bottom:2px solid var(--accent); border-radius:6px;
+    background:#f7fbfe; color:var(--accent); font-weight:700; font-size:13px;
+    padding:5px 8px; font-family:inherit; cursor:pointer;
+  }
+  select.p.changed{background:#fff6e6; border-bottom-color:#c2571a}
+  /* Georgia 衬线体的数字 0 形似字母 o，改用加粗无衬线体明确显示为数字零 */
+  sub .z{font-family:"Segoe UI",Arial,Helvetica,sans-serif;
+    font-style:normal; font-weight:700; font-size:1.04em; letter-spacing:0}
+  footer{margin-top:30px; text-align:center; color:var(--ink-3); font-size:12px; line-height:1.9}
+  @media print{
+    body{background:#fff}
+    .page{max-width:none; padding:0}
+    section,.doc-head{box-shadow:none; border-radius:0}
+    .toolbar{display:none}
+    input.p{border:none; background:transparent; -webkit-appearance:none; color:var(--accent)}
+  }
+  @media (max-width:720px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    section{padding:18px 16px}
+    .toolbar{padding:12px}
+    .toolbar .status{text-align:left}
+    table{min-width:0; font-size:12.5px}
+    th,td{padding:6px 7px}
+    th:first-child{width:38%}
+    .sym{font-size:12px}
+    .sym sub{font-size:.68em}
+    input.p{width:72px; padding:3px 5px; font-size:13px}
+    .zvs-box{padding:12px}
+    .zvs-ctl{white-space:normal}
+    .zvs-controls{gap:10px}
+    .k-badge{padding:5px 10px}
+    .model-box{padding:12px}
+    .model-ctl{white-space:normal}
+    input.p.model{width:150px}
+    .formula{font-size:15px; padding:12px}
+    .paren{font-size:28px}
+    .frac .num,.frac .den{padding-left:3px; padding-right:3px; font-size:.9em}
+  }
+/* pk-theme-css-start */
+html[data-theme="dark-teal"]{--bg:#0a0a0a;--card:#171717;--line:#404040;
+--ink:#f5f5f5;--ink-2:#a3a3a3;--ink-3:#a3a3a3;
+--accent:#0f766e;--accent-2:#14b8a6;--accent-bg:#262626;
+--ok:#22c55e;
+--warn-bg:#262626;--warn-ink:#f59e0b;--warn-line:#404040;}
+html[data-theme="blue"]{--bg:#f6f7f9;--card:#ffffff;--line:#d3d9e0;
+--ink:#14171c;--ink-2:#4b535e;--ink-3:#4b535e;
+--accent:#0070c0;--accent-2:#0060b0;--accent-bg:#fcfcfd;
+--ok:#1a7f3c;
+--warn-bg:#fcfcfd;--warn-ink:#a35c00;--warn-line:#d3d9e0;}
+html[data-theme="navy-tech"]{--bg:#0b1a2b;--card:#12253c;--line:#2b4a6b;
+--ink:#eaf4ff;--ink-2:#a8c2dc;--ink-3:#a8c2dc;
+--accent:#3aa0e8;--accent-2:#6bc4ff;--accent-bg:#1b3350;
+--ok:#4ade80;
+--warn-bg:#1b3350;--warn-ink:#ffb454;--warn-line:#2b4a6b;}
+html[data-theme="graphite"]{--bg:#f2f3f5;--card:#ffffff;--line:#c9ced5;
+--ink:#1b2027;--ink-2:#4d5661;--ink-3:#4d5661;
+--accent:#3f4855;--accent-2:#5b6675;--accent-bg:#fafbfc;
+--ok:#15803d;
+--warn-bg:#fafbfc;--warn-ink:#b45309;--warn-line:#c9ced5;}
+html[data-theme="warm-paper"]{--bg:#faf6ed;--card:#fffdf7;--line:#dcd0b6;
+--ink:#2e2519;--ink-2:#5e5140;--ink-3:#5e5140;
+--accent:#9a5b13;--accent-2:#b8761f;--accent-bg:#fbf6e9;
+--ok:#3f7a3f;
+--warn-bg:#fbf6e9;--warn-ink:#2f6b62;--warn-line:#dcd0b6;}
+html[data-theme="forest"]{--bg:#0c1712;--card:#14241b;--line:#2f4a38;
+--ink:#e8f5ec;--ink-2:#a7c4b1;--ink-3:#a7c4b1;
+--accent:#3fbf7f;--accent-2:#6ed8a2;--accent-bg:#1d3226;
+--ok:#6ee7a0;
+--warn-bg:#1d3226;--warn-ink:#e9c46a;--warn-line:#2f4a38;}
+html[data-theme="indigo"]{--bg:#f6f5fc;--card:#ffffff;--line:#d6d1e8;
+--ink:#211d33;--ink-2:#524c6b;--ink-3:#524c6b;
+--accent:#5b4bd6;--accent-2:#7869e8;--accent-bg:#fbfaff;
+--ok:#1a7f5a;
+--warn-bg:#fbfaff;--warn-ink:#b2568a;--warn-line:#d6d1e8;}
+html[data-theme="sea-salt"]{--bg:#eef7f7;--card:#ffffff;--line:#c4dcda;
+--ink:#123033;--ink-2:#416064;--ink-3:#416064;
+--accent:#0e7490;--accent-2:#1294b0;--accent-bg:#f8fdfd;
+--ok:#137a52;
+--warn-bg:#f8fdfd;--warn-ink:#b2601f;--warn-line:#c4dcda;}
+/* MOS 损耗计算书：主体已变量化，这里只覆盖深色主题下会刺眼的硬编码浅色。
+   图表色 .b1-.b8 是 8 个损耗项的语义色，不随主题变化。 */
+.doc-head{background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%)!important}
+.toolbar{background:var(--card)!important;border-color:var(--line)!important}
+.toolbar button.ghost{background:var(--card)!important;color:var(--accent)!important}
+th{background:var(--card)!important;color:var(--ink-2)!important}
+tr:nth-child(even) td{background:transparent!important}
+input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
+.formula{background:var(--card)!important;border-color:var(--line)!important}
+.model-box{background:var(--card)!important;border-color:var(--line)!important}
+.zvs-box{background:var(--card)!important;border-color:var(--line)!important}
+.k-badge{background:var(--card)!important;border-color:var(--line)!important}
+.stage{border-color:var(--line)!important}
+.tool-header-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.tool-nav-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:12px;white-space:nowrap;transition:border-color .15s,color .15s}
+.tool-nav-btn:hover{border-color:var(--accent);color:var(--accent)}
+.tool-theme-switcher{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);white-space:nowrap}
+.tool-theme-switcher select{padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:12px;cursor:pointer}
+/* pk-theme-css-end */
+</style>
+</head>
+<body>
+<!-- pk-tool-actions-start -->
+<div class="pk-standalone-bar">
+<div class="tool-header-actions">
+  <a class="tool-nav-btn" href="https://www.widget.power-knowledge.tech/">← 返回入口网站</a>
+  <label class="tool-theme-switcher">风格
+    <select class="tool-theme-select" onchange="var v=this.value;document.documentElement.dataset.theme=v;try{localStorage.setItem('pk-theme',v)}catch(e){}">
+<option value="dark-teal">深墨 teal</option>
+<option value="blue">蓝调浅色</option>
+<option value="navy-tech">深蓝科技</option>
+<option value="graphite">石墨灰</option>
+<option value="warm-paper">米白手册</option>
+<option value="forest">森林墨绿</option>
+<option value="indigo">靛紫柔光</option>
+<option value="sea-salt">海盐青</option>
+    </select>
+  </label>
+</div>
+</div>
+<!-- pk-tool-actions-end -->
+<div class="page">
+
+  <!-- ================= 文档头 ================= -->
+  <div class="doc-head">
+    <div class="doc-tag">POWER MOSFET LOSS CALCULATION</div>
+    <h1>MOS 损耗计算书</h1>
+    <div class="sub">依据 Mathcad 计算书《MOS损耗计算 -V02.mcdx》更新版整理生成 · 器件型号 <span data-model>LSD65R380GF</span> · 含 ZVS 修正</div>
+    <div class="chips">
+      <span class="chip">器件 <b><span data-model>LSD65R380GF</span></b></span>
+      <span class="chip">开关频率 <b><span data-chip="fkHz">100</span> kHz</b></span>
+      <span class="chip">母线电压 <b><span data-chip="vds">400</span> V</b></span>
+      <span class="chip">稳态结温假设 <b>100 ℃</b></span>
+      <span class="chip">占空比 <b><span data-chip="duty">0.5</span></b></span>
+      <span class="chip">ZVS 修正 <b>k = <span data-chip="k">0</span></b></span>
+    </div>
+  </div>
+
+  <!-- ================= 编辑工具条 ================= -->
+  <div class="toolbar">
+    <div class="tb-txt">
+      <strong>参数可调模式</strong>修改 01 章表格里的数值，下方所有公式结果、汇总与占比会实时重算。
+      <small>输入会保存在本浏览器（localStorage）；「恢复原始值」可还原为计算书原始数据。01 章顶部的 MOS 型号与 ZVS 开关同样可编辑（型号仅作文档标识，不参与数值计算）；θ₁ / θ₂ 对应 100 ℃ 假设。</small>
+    </div>
+    <button type="button" id="resetBtn" class="ghost">恢复原始值</button>
+    <button type="button" id="printBtn">打印 / 存 PDF</button>
+    <span class="status" id="status">已同步</span>
+  </div>
+
+  <!-- ================= 关键指标 ================= -->
+  <div class="kpis">
+    <div class="kpi"><div class="k">总损耗（全部 8 项）</div><div class="v"><span data-out="total" data-sig="3">0.519</span><small>W</small></div><div class="note">含反向恢复损耗</div></div>
+    <div class="kpi"><div class="k">最大损耗项（<span data-out="maxName">导通</span>）</div><div class="v"><span data-out="maxVal" data-sig="3">0.256</span><small>W</small></div><div class="note">占比约 <span data-out="maxPct">49.4%</span></div></div>
+    <div class="kpi"><div class="k">导通损耗</div><div class="v"><span data-out="Pon" data-sig="3">0.256</span><small>W</small></div><div class="note">I²R · 100℃ Rdson</div></div>
+    <div class="kpi"><div class="k">开关损耗合计</div><div class="v"><span data-out="switchTotal" data-sig="3">0.228</span><small>W</small></div><div class="note">开通+关断+泄放</div></div>
+  </div>
+
+  <!-- ================= 1 输入参数 ================= -->
+  <section>
+    <h2><span class="no">01</span>器件参数与工作条件 <span class="badge-edit">✎ 可编辑</span></h2>
+    <div class="model-box">
+      <div>
+        <div class="mt">MOS 器件型号 <span class="badge-edit">✎ 可编辑</span></div>
+        <p>型号为文档标识，会同步更新页眉、器件标签、页脚与浏览器标题；不参与任何数值计算。</p>
+      </div>
+      <label class="model-ctl">型号
+        <input class="p model" type="text" data-k="model" value="LSD65R380GF" aria-label="MOS 器件型号" spellcheck="false">
+      </label>
+    </div>
+    <div class="zvs-box">
+      <div>
+        <div class="zvs-title"><span class="zt">ZVS（零电压开通）判定 <span class="badge-edit">✎ 可切换</span></span></div>
+        <p>更新版计算书新增开关量 <span class="sym">aa</span>（是否实现 ZVS）与损耗修正系数 <span class="k-eq">k = if(aa = 1, 0, 1)</span>。当前 <b>aa = <span data-out="aa">1</span> → k = <span data-out="k">0</span></b>。k 作用于<b>开通交叉损耗、泄放损耗、体二极管反向恢复损耗</b>；关断交叉损耗不乘 k。切换选项，整本计算书即时重算。</p>
+      </div>
+      <div class="zvs-controls">
+        <label class="zvs-ctl">是否实现 ZVS
+          <select class="p" data-k="zvs" aria-label="是否实现 ZVS">
+            <option value="1">是 · 实现 ZVS（默认）</option>
+            <option value="0">否 · 硬开关</option>
+          </select>
+        </label>
+        <div class="k-badge" title="损耗计算修正系数 k = if(aa = 1, 0, 1)">
+          <span class="kb-label">损耗计算修正系数</span>
+          <span class="kb-eq">k = <b data-out="k">0</b></span>
+        </div>
+      </div>
+    </div>
+    <p class="desc">下表数值均可直接修改，改动会即时传入后续全部计算。默认值为原 Mathcad 计算书的输入量。</p>
+
+    <h3>1.1　器件特性参数（数据手册值）</h3>
+    <div class="tbl-scroll">
+    <table>
+      <tr><th style="width:44%">参数含义</th><th>符号</th><th class="num">数值</th><th class="num">单位</th></tr>
+      <tr><td>25 ℃ 的 Vgsth 典型值（阈值电压）</td><td class="sym">V<sub>gsth_typ_25℃</sub></td><td class="num"><input class="p" type="number" step="any" data-k="vgsth25" value="3.5" aria-label="Vgsth 25℃ 典型值"></td><td class="num unit">V</td></tr>
+      <tr><td>Vgsth 温度修正系数</td><td class="sym">θ<sub>1</sub></td><td class="num"><input class="p" type="number" step="any" data-k="theta1" value="0.83" aria-label="Vgsth 温度修正系数"></td><td class="num unit">—</td></tr>
+      <tr><td>25 ℃ 的 Rdson 典型值（导通电阻）</td><td class="sym">R<sub>dson_typ_25℃</sub></td><td class="num"><input class="p" type="number" step="any" data-k="rdson25" value="0.34" aria-label="Rdson 25℃ 典型值"></td><td class="num unit">Ω</td></tr>
+      <tr><td>Rdson 温度修正系数</td><td class="sym">θ<sub>2</sub></td><td class="num"><input class="p" type="number" step="any" data-k="theta2" value="1.7" aria-label="Rdson 温度修正系数"></td><td class="num unit">—</td></tr>
+      <tr><td>gs 电荷量（栅源电荷）</td><td class="sym">Q<sub>gs</sub></td><td class="num"><input class="p" type="number" step="any" data-k="qgs" value="3.6" aria-label="gs 电荷量"></td><td class="num unit">nC</td></tr>
+      <tr><td>gd 电荷量（栅漏/米勒电荷）</td><td class="sym">Q<sub>gd</sub></td><td class="num"><input class="p" type="number" step="any" data-k="qgd" value="6.6" aria-label="gd 电荷量"></td><td class="num unit">nC</td></tr>
+      <tr><td>完整开通一次所需电荷量（总栅电荷）</td><td class="sym">Q<sub>g</sub></td><td class="num"><input class="p" type="number" step="any" data-k="qg" value="21" aria-label="总栅电荷"></td><td class="num unit">nC</td></tr>
+      <tr><td>体二极管反向恢复电荷量</td><td class="sym">Q<sub>rr</sub></td><td class="num"><input class="p" type="number" step="any" data-k="qrr" value="30" aria-label="反向恢复电荷量"></td><td class="num unit">nC</td></tr>
+      <tr><td>0 V 对应的 Ciss（输入电容）</td><td class="sym">C<sub>iss_<span class="z">0</span>V</sub></td><td class="num"><input class="p" type="number" step="any" data-k="ciss0" value="1500" aria-label="Ciss 0V"></td><td class="num unit">pF</td></tr>
+      <tr><td>0 V 对应的 Crss（反向传输电容）</td><td class="sym">C<sub>rss_<span class="z">0</span>V</sub></td><td class="num"><input class="p" type="number" step="any" data-k="crss0" value="400" aria-label="Crss 0V"></td><td class="num unit">pF</td></tr>
+      <tr><td>Vds 对应的等效 Coss（输出电容）</td><td class="sym">C<sub>oss_er_Vds</sub></td><td class="num"><input class="p" type="number" step="any" data-k="cossEr" value="20" aria-label="等效 Coss"></td><td class="num unit">pF</td></tr>
+      <tr><td>Vds 对应的等效 Crss</td><td class="sym">C<sub>rss_er_Vds</sub></td><td class="num"><input class="p" type="number" step="any" data-k="crssEr" value="1.7" aria-label="等效 Crss"></td><td class="num unit">pF</td></tr>
+      <tr><td>MOS 关断期间漏电流</td><td class="sym">I<sub>dss</sub></td><td class="num"><input class="p" type="number" step="any" data-k="idss" value="1" aria-label="关断漏电流"></td><td class="num unit">μA</td></tr>
+      <tr><td>体二极管正向导通压降</td><td class="sym">V<sub>sd</sub></td><td class="num"><input class="p" type="number" step="any" data-k="vsd" value="1.1" aria-label="体二极管正向压降"></td><td class="num unit">V</td></tr>
+    </table>
+    </div>
+    <p class="edit-hint">虚线框 = 可编辑输入；数值变化后，按 Enter 或点到别处即生效。注：Q<sub>gs</sub> 为手册列示参数，本计算书公式未直接引用；Q<sub>rr</sub> 用于 6.2 节反向恢复损耗。</p>
+
+    <h3>1.2　电路工作条件</h3>
+    <div class="tbl-scroll">
+    <table>
+      <tr><th style="width:44%">参数含义</th><th>符号</th><th class="num">数值</th><th class="num">单位</th></tr>
+      <tr><td>驱动电压（栅极高电平）</td><td class="sym">V<sub>drive</sub></td><td class="num"><input class="p" type="number" step="any" data-k="vdrive" value="15" aria-label="驱动电压"></td><td class="num unit">V</td></tr>
+      <tr><td>米勒平台电压</td><td class="sym">V<sub>plateau</sub></td><td class="num"><input class="p" type="number" step="any" data-k="vplateau" value="4" aria-label="米勒平台电压"></td><td class="num unit">V</td></tr>
+      <tr><td>推挽下管饱和压降</td><td class="sym">V<sub>sat</sub></td><td class="num"><input class="p" type="number" step="any" data-k="vsat" value="0.2" aria-label="推挽下管饱和压降"></td><td class="num unit">V</td></tr>
+      <tr><td>驱动频率（开关频率）</td><td class="sym">f</td><td class="num"><input class="p" type="number" step="any" data-k="fkHz" value="100" aria-label="开关频率"></td><td class="num unit">kHz</td></tr>
+      <tr><td>驱动占空比</td><td class="sym">D</td><td class="num"><input class="p" type="number" step="any" data-k="duty" value="0.5" aria-label="占空比"></td><td class="num unit">—</td></tr>
+      <tr><td>驱动高电平时回路电阻（开通回路）</td><td class="sym">R<sub>drive_on</sub></td><td class="num"><input class="p" type="number" step="any" data-k="ron" value="39" aria-label="开通回路电阻"></td><td class="num unit">Ω</td></tr>
+      <tr><td>驱动低电平时回路电阻（关断回路）</td><td class="sym">R<sub>drive_off</sub></td><td class="num"><input class="p" type="number" step="any" data-k="roff" value="10" aria-label="关断回路电阻"></td><td class="num unit">Ω</td></tr>
+      <tr><td>漏源电压（母线电压）</td><td class="sym">V<sub>ds</sub></td><td class="num"><input class="p" type="number" step="any" data-k="vds" value="400" aria-label="母线电压"></td><td class="num unit">V</td></tr>
+      <tr><td>关断时刻电流</td><td class="sym">I</td><td class="num"><input class="p" type="number" step="any" data-k="i" value="0.564" aria-label="关断时刻电流"></td><td class="num unit">A</td></tr>
+      <tr><td>流过 MOS 的有效值电流</td><td class="sym">I<sub>rms</sub></td><td class="num"><input class="p" type="number" step="any" data-k="irms" value="0.666" aria-label="有效值电流"></td><td class="num unit">A</td></tr>
+      <tr><td>内置固定死区时间</td><td class="sym">T<sub>d</sub></td><td class="num"><input class="p" type="number" step="any" data-k="td" value="300" aria-label="内置死区时间"></td><td class="num unit">ns</td></tr>
+      <tr><td>实际所需最大死区时间</td><td class="sym">T<sub>d_max</sub></td><td class="num"><input class="p" type="number" step="any" data-k="tdmax" value="262.2" aria-label="所需最大死区时间"></td><td class="num unit">ns</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <!-- ================= 2 派生参数 ================= -->
+  <section>
+    <h2><span class="no">02</span>温度修正与等效电容</h2>
+    <p class="desc">以下损耗计算均基于 <b>MOS 实际稳态工作在 100 ℃</b> 的假设，先由 25 ℃ 参数修正得到 100 ℃ 参数，并推导等效电容。</p>
+
+    <div class="formula">
+      <span class="lhs">V<sub>gsth_typ_100℃</sub></span><span class="eq">=</span>
+      <span class="expr">V<sub>gsth_typ_25℃</sub> · θ<sub>1</sub></span>
+      <span class="eq">=</span><span class="expr" data-expr="vgsth">3.5 V × 0.83</span>
+      <span class="res calc" data-out="vgsth100" data-unit="V">2.905 <small>V</small></span>
+    </div>
+    <div class="fnote">阈值电压具有负温度系数，100 ℃ 时约为 25 ℃ 典型值的 83%（按当前 θ₁ 为 <span data-txt="theta1">0.83</span> 倍）。</div>
+
+    <div class="formula">
+      <span class="lhs">R<sub>dson_typ_100℃</sub></span><span class="eq">=</span>
+      <span class="expr">R<sub>dson_typ_25℃</sub> · θ<sub>2</sub></span>
+      <span class="eq">=</span><span class="expr" data-expr="rdson">0.34 Ω × 1.7</span>
+      <span class="res calc" data-out="rdson100" data-unit="Ω">0.578 <small>Ω</small></span>
+    </div>
+    <div class="fnote">导通电阻具有正温度系数，100 ℃ 时约为 25 ℃ 典型值的 1.7 倍（按当前 θ₂ 为 <span data-txt="theta2">1.7</span> 倍）。</div>
+
+    <div class="formula">
+      <span class="lhs">C<sub>gs_<span class="z">0</span>V</sub></span><span class="eq">=</span>
+      <span class="expr">C<sub>iss_<span class="z">0</span>V</sub> − C<sub>rss_<span class="z">0</span>V</sub></span>
+      <span class="eq">=</span><span class="expr" data-expr="cgs">1500 pF − 400 pF</span>
+      <span class="res calc" data-out="cgs" data-unit="pF">1100 <small>pF</small></span>
+    </div>
+    <div class="fnote">栅源电容 = 输入电容 − 反向传输电容，取 0 V 偏置下的值用于开关过程计算。</div>
+
+    <div class="formula">
+      <span class="lhs">C<sub>oer_Vds</sub></span><span class="eq">=</span>
+      <span class="expr">C<sub>oss_er_Vds</sub> − C<sub>rss_er_Vds</sub></span>
+      <span class="eq">=</span><span class="expr" data-expr="coer">20 pF − 1.7 pF</span>
+      <span class="res calc" data-out="coer" data-unit="pF">18.3 <small>pF</small></span>
+    </div>
+    <div class="fnote">等效输出电容（扣除 Crss 部分），取 Vds 工作点下的有效值，用于泄放损耗计算。</div>
+  </section>
+
+  <!-- ================= 3 开关交叉损耗 ================= -->
+  <section>
+    <h2><span class="no">03</span>开关交叉损耗</h2>
+
+    <h3>3.1　开通交叉损耗 <span class="sym">P<sub>off_on</sub></span></h3>
+    <p class="desc">开通过程分为四个阶段：t1、t2、t3、t4。其中电流上升与电压下降的交叠阶段（t2 + t3）产生开通交叉损耗。</p>
+
+    <div class="stages">
+      <div class="stage"><div class="t">t1</div><div class="body"><div class="name">延迟阶段</div><div class="detail">Vgs 由 0 充电至阈值电压 Vgsth（100 ℃），MOS 尚未导通，无交叉损耗</div></div><div class="tv" data-out="t1" data-unit="ns">9.235 <small>ns</small></div></div>
+      <div class="stage"><div class="t">t2</div><div class="body"><div class="name">电流上升阶段</div><div class="detail">Vgs 由 Vgsth 上升至米勒平台电压 V<sub>plateau</sub>，漏极电流快速上升</div></div><div class="tv" data-out="t2" data-unit="ns">4.071 <small>ns</small></div></div>
+      <div class="stage"><div class="t">t3</div><div class="body"><div class="name">米勒平台阶段</div><div class="detail">Vgs 钳位在平台电压，栅极电荷注入 Cgd，Vds 由母线电压下降至近 0</div></div><div class="tv" data-out="t3" data-unit="ns">23.4 <small>ns</small></div></div>
+      <div class="stage"><div class="t">t4</div><div class="body"><div class="name">过驱动阶段</div><div class="detail">Vgs 继续上升至 0.9·V<sub>drive</sub>，充分增强沟道，无交叉损耗</div></div><div class="tv" data-out="t4" data-unit="ns">85.49 <small>ns</small></div></div>
+    </div>
+
+    <div class="formula">
+      <span class="lhs">t<sub>1</sub></span><span class="eq">=</span>
+      <span class="expr">−R<sub>drive_on</sub> · C<sub>gs_<span class="z">0</span>V</sub> · ln</span>
+      <span class="paren">(</span>
+      <span class="frac"><span class="num">V<sub>drive</sub> − V<sub>gsth_typ_100℃</sub></span><span class="den">V<sub>drive</sub> − 0</span></span>
+      <span class="paren">)</span>
+      <span class="res calc" data-out="t1" data-unit="ns">9.235 <small>ns</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">t<sub>2</sub></span><span class="eq">=</span>
+      <span class="expr">−R<sub>drive_on</sub> · C<sub>gs_<span class="z">0</span>V</sub> · ln</span>
+      <span class="paren">(</span>
+      <span class="frac"><span class="num">V<sub>drive</sub> − V<sub>plateau</sub></span><span class="den">V<sub>drive</sub> − V<sub>gsth_typ_100℃</sub></span></span>
+      <span class="paren">)</span>
+      <span class="res calc" data-out="t2" data-unit="ns">4.071 <small>ns</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">t<sub>3</sub></span><span class="eq">=</span>
+      <span class="expr"><span class="frac"><span class="num">Q<sub>gd</sub> · R<sub>drive_on</sub></span><span class="den">V<sub>drive</sub> − V<sub>plateau</sub></span></span></span>
+      <span class="res calc" data-out="t3" data-unit="ns">23.4 <small>ns</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">t<sub>4</sub></span><span class="eq">=</span>
+      <span class="expr">2.303 · R<sub>drive_on</sub> · C<sub>gs_<span class="z">0</span>V</sub> − t<sub>1</sub> − t<sub>2</sub></span>
+      <span class="res calc" data-out="t4" data-unit="ns">85.49 <small>ns</small></span>
+    </div>
+    <div class="fnote"><b>说明：</b>当 Vgs 来到 0.9·V<sub>drive</sub> 时，近似认为开通过程结束，即取 2.303 个时间常数（ln10 ≈ 2.303）。</div>
+
+    <div class="formula">
+      <span class="lhs">P<sub>off_on</sub></span><span class="eq">=</span>
+      <span class="expr">0.5 · V<sub>ds</sub> · I · (t<sub>2</sub> + t<sub>3</sub>) · f · k<span class="k-val">(<span data-txt="k">0</span>)</span></span>
+      <span class="eq">=</span><span class="expr k-inline" data-expr="Poff_on">0.5 × 400 V × 0.564 A × 27.47 ns × 100 kHz × <span class="k-num">0</span></span>
+      <span class="res calc" data-out="Poff_on" data-unit="W">0 <small>W</small></span>
+    </div>
+
+    <h3>3.2　关断交叉损耗 <span class="sym">P<sub>on_off</sub></span></h3>
+    <p class="desc">关断过程分为四个阶段：t5、t6、t7、t8。其中电压上升与电流下降的交叠阶段（t6 + t7）产生关断交叉损耗。</p>
+
+    <div class="stages">
+      <div class="stage"><div class="t">t5</div><div class="body"><div class="name">延迟阶段</div><div class="detail">Vgs 由 V<sub>drive</sub> 经 R<sub>drive_off</sub> 放电下降至米勒平台电压，MOS 仍完全导通</div></div><div class="tv" data-out="t5" data-unit="ns">14.96 <small>ns</small></div></div>
+      <div class="stage"><div class="t">t6</div><div class="body"><div class="name">电压上升阶段（米勒平台）</div><div class="detail">Vgs 钳位在平台电压，Vds 由近 0 上升至母线电压</div></div><div class="tv" data-out="t6" data-unit="ns">16.5 <small>ns</small></div></div>
+      <div class="stage"><div class="t">t7</div><div class="body"><div class="name">电流下降阶段</div><div class="detail">Vgs 由平台电压降至阈值电压，漏极电流衰减至 0</div></div><div class="tv" data-out="t7" data-unit="ns">3.739 <small>ns</small></div></div>
+      <div class="stage"><div class="t">t8</div><div class="body"><div class="name">剩余放电阶段</div><div class="detail">Vgs 继续放电至约 0.1·V<sub>drive</sub>，关断彻底完成</div></div><div class="tv" data-out="t8" data-unit="ns">6.638 <small>ns</small></div></div>
+    </div>
+
+    <div class="formula">
+      <span class="lhs">t<sub>5</sub></span><span class="eq">=</span>
+      <span class="expr">−R<sub>drive_off</sub> · C<sub>gs_<span class="z">0</span>V</sub> · ln</span>
+      <span class="paren">(</span>
+      <span class="frac"><span class="num">V<sub>plateau</sub> − V<sub>sat</sub></span><span class="den">V<sub>drive</sub> − V<sub>sat</sub></span></span>
+      <span class="paren">)</span>
+      <span class="res calc" data-out="t5" data-unit="ns">14.96 <small>ns</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">t<sub>6</sub></span><span class="eq">=</span>
+      <span class="expr"><span class="frac"><span class="num">Q<sub>gd</sub> · R<sub>drive_off</sub></span><span class="den">V<sub>plateau</sub> − 0</span></span></span>
+      <span class="res calc" data-out="t6" data-unit="ns">16.5 <small>ns</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">t<sub>7</sub></span><span class="eq">=</span>
+      <span class="expr">R<sub>drive_off</sub> · C<sub>gs_<span class="z">0</span>V</sub> · ln</span>
+      <span class="paren">(</span>
+      <span class="frac"><span class="num">V<sub>plateau</sub> − V<sub>sat</sub></span><span class="den">V<sub>gsth_typ_100℃</sub> − V<sub>sat</sub></span></span>
+      <span class="paren">)</span>
+      <span class="res calc" data-out="t7" data-unit="ns">3.739 <small>ns</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">t<sub>8</sub></span><span class="eq">=</span>
+      <span class="expr">2.303 · R<sub>drive_off</sub> · C<sub>gs_<span class="z">0</span>V</sub> − t<sub>5</sub> − t<sub>7</sub></span>
+      <span class="res calc" data-out="t8" data-unit="ns">6.638 <small>ns</small></span>
+    </div>
+
+    <div class="formula">
+      <span class="lhs">P<sub>on_off</sub></span><span class="eq">=</span>
+      <span class="expr">0.5 · V<sub>ds</sub> · I · (t<sub>6</sub> + t<sub>7</sub>) · f</span>
+      <span class="eq">=</span><span class="expr" data-expr="Pon_off">0.5 × 400 V × 0.564 A × 20.24 ns × 100 kHz</span>
+      <span class="res calc" data-out="Pon_off" data-unit="W">0.2283 <small>W</small></span>
+    </div>
+
+    <h3>3.3　泄放损耗（Coss 电容放电）<span class="sym">P<sub>ds</sub></span></h3>
+    <p class="desc">输出电容 C<sub>oer_Vds</sub> 储存的能量在每个开关周期被泄放消耗。</p>
+    <div class="formula">
+      <span class="lhs">P<sub>ds</sub></span><span class="eq">=</span>
+      <span class="expr">0.5 · C<sub>oer_Vds</sub> · V<sub>ds</sub><sup>2</sup> · f · k<span class="k-val">(<span data-txt="k">0</span>)</span></span>
+      <span class="eq">=</span><span class="expr k-inline" data-expr="Pds">0.5 × 18.3 pF × (400 V)² × 100 kHz × <span class="k-num">0</span></span>
+      <span class="res calc" data-out="Pds" data-unit="W">0 <small>W</small></span>
+    </div>
+  </section>
+
+  <!-- ================= 4 导通截止损耗 ================= -->
+  <section>
+    <h2><span class="no">04</span>导通与截止损耗</h2>
+
+    <h3>4.1　导通损耗 <span class="sym">P<sub>on</sub></span></h3>
+    <p class="desc">按 100 ℃ 修正后的导通电阻与流过 MOS 的有效值电流计算。</p>
+    <div class="formula">
+      <span class="lhs">P<sub>on</sub></span><span class="eq">=</span>
+      <span class="expr">I<sub>rms</sub><sup>2</sup> · R<sub>dson_typ_100℃</sub></span>
+      <span class="eq">=</span><span class="expr" data-expr="Pon">(0.666 A)² × 0.578 Ω</span>
+      <span class="res calc" data-out="Pon" data-unit="W">0.2564 <small>W</small></span>
+    </div>
+
+    <h3>4.2　截止损耗 <span class="sym">P<sub>off</sub></span></h3>
+    <p class="desc">MOS 关断期间由漏电流 I<sub>dss</sub> 引起的静态损耗。</p>
+    <div class="formula">
+      <span class="lhs">P<sub>off</sub></span><span class="eq">=</span>
+      <span class="expr">V<sub>ds</sub> · I<sub>dss</sub> · (1 − D)</span>
+      <span class="eq">=</span><span class="expr" data-expr="Poff">400 V × 1 μA × 0.5</span>
+      <span class="res calc" data-out="Poff" data-unit="W">0.0002 <small>W</small></span>
+    </div>
+  </section>
+
+  <!-- ================= 5 驱动损耗 ================= -->
+  <section>
+    <h2><span class="no">05</span>驱动损耗 <span class="sym">P<sub>drive</sub></span></h2>
+    <p class="desc">每个开关周期对栅极注入并泄放总电荷 Q<sub>g</sub> 所消耗的驱动功率（由驱动电源承担）。</p>
+    <div class="formula">
+      <span class="lhs">P<sub>drive</sub></span><span class="eq">=</span>
+      <span class="expr">V<sub>drive</sub> · Q<sub>g</sub> · f</span>
+      <span class="eq">=</span><span class="expr" data-expr="Pdrive">15 V × 21 nC × 100 kHz</span>
+      <span class="res calc" data-out="Pdrive" data-unit="W">0.0315 <small>W</small></span>
+    </div>
+  </section>
+
+  <!-- ================= 6 体二极管损耗 ================= -->
+  <section>
+    <h2><span class="no">06</span>体二极管损耗</h2>
+
+    <h3>6.1　体二极管正向导通损耗 <span class="sym">P<sub>d_f</sub></span></h3>
+    <p class="desc">在死区时间内（内置死区 T<sub>d</sub> 减去实际所需最大死区 T<sub>d_max</sub> 的富余区间）体二极管续流导通。</p>
+    <div class="formula">
+      <span class="lhs">I<sub>f</sub></span><span class="eq">=</span>
+      <span class="expr">I</span>
+      <span class="res calc" data-out="If" data-unit="A">0.564 <small>A</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">V<sub>sd</sub></span><span class="eq">=</span>
+      <span class="expr"><span data-txt="vsd">1.1</span> <span style="font-style:normal">V（数据手册值）</span></span>
+      <span class="res calc" data-out="Vsd" data-unit="V">1.1 <small>V</small></span>
+    </div>
+    <div class="formula">
+      <span class="lhs">P<sub>d_f</sub></span><span class="eq">=</span>
+      <span class="expr">I<sub>f</sub> · V<sub>sd</sub> · (T<sub>d</sub> − T<sub>d_max</sub>) · f</span>
+      <span class="eq">=</span><span class="expr" data-expr="Pdf">0.564 A × 1.1 V × 37.8 ns × 100 kHz</span>
+      <span class="res calc" data-out="Pdf" data-unit="W">0.002345 <small>W</small></span>
+    </div>
+
+    <h3>6.2　体二极管反向恢复损耗 <span class="sym">P<sub>d_recover</sub></span></h3>
+    <p class="desc">更新版计算书已改用反向恢复电荷 <b>Q<sub>rr</sub></b> 直接计算，并同样受 ZVS 修正系数 k 控制：实现 ZVS 时该项为 0。</p>
+    <div class="formula">
+      <span class="lhs">P<sub>d_recover</sub></span><span class="eq">=</span>
+      <span class="expr">Q<sub>rr</sub> · V<sub>ds</sub> · f · k<span class="k-val">(<span data-txt="k">0</span>)</span></span>
+      <span class="eq">=</span><span class="expr k-inline" data-expr="Pdrec">30 nC × 400 V × 100 kHz × <span class="k-num">0</span></span>
+      <span class="res calc" data-out="Pdrec" data-unit="W">0 <small>W</small></span>
+    </div>
+    <div class="fnote">旧版以空的 T<sub>rr</sub> / I<sub>rr</sub> 占位且变量名 “Vds” 未定义，无法计算；新版填入 Q<sub>rr</sub> = <span data-txt="qrr">30</span> nC 并修正变量引用，该项现已完整参与总损耗汇总与参数联动。</div>
+  </section>
+
+  <!-- ================= 7 汇总 ================= -->
+  <section>
+    <h2><span class="no">07</span>损耗汇总</h2>
+    <div class="tbl-scroll">
+    <table>
+      <tr><th>损耗类别</th><th>分项</th><th>符号</th><th class="num">数值 (W)</th><th class="num">占比</th></tr>
+      <tr><td rowspan="3" class="center">一、开关交叉损耗</td><td>开通交叉损耗 <span class="k-tag">×k(<span data-txt="k">0</span>)</span></td><td class="sym">P<sub>off_on</sub></td><td class="num val" data-out="Poff_on" data-unit="W">0 <small>W</small></td><td class="num" data-pct="Poff_on">0.00%</td></tr>
+      <tr><td>关断交叉损耗</td><td class="sym">P<sub>on_off</sub></td><td class="num val" data-out="Pon_off" data-unit="W">0.2283 <small>W</small></td><td class="num" data-pct="Pon_off">44.0%</td></tr>
+      <tr><td>泄放损耗 <span class="k-tag">×k(<span data-txt="k">0</span>)</span></td><td class="sym">P<sub>ds</sub></td><td class="num val" data-out="Pds" data-unit="W">0 <small>W</small></td><td class="num" data-pct="Pds">0.00%</td></tr>
+      <tr><td rowspan="2" class="center">二、导通截止损耗</td><td>导通损耗</td><td class="sym">P<sub>on</sub></td><td class="num val" data-out="Pon" data-unit="W">0.2564 <small>W</small></td><td class="num" data-pct="Pon">49.4%</td></tr>
+      <tr><td>截止损耗</td><td class="sym">P<sub>off</sub></td><td class="num val" data-out="Poff" data-unit="W">0.0002 <small>W</small></td><td class="num" data-pct="Poff">0.04%</td></tr>
+      <tr><td class="center">三、驱动损耗</td><td>驱动损耗</td><td class="sym">P<sub>drive</sub></td><td class="num val" data-out="Pdrive" data-unit="W">0.0315 <small>W</small></td><td class="num" data-pct="Pdrive">6.1%</td></tr>
+      <tr><td rowspan="2" class="center">四、体二极管损耗</td><td>正向导通损耗</td><td class="sym">P<sub>d_f</sub></td><td class="num val" data-out="Pdf" data-unit="W">0.002345 <small>W</small></td><td class="num" data-pct="Pdf">0.45%</td></tr>
+      <tr><td>反向恢复损耗 <span class="k-tag">×k(<span data-txt="k">0</span>)</span></td><td class="sym">P<sub>d_recover</sub></td><td class="num val" data-out="Pdrec" data-unit="W">0 <small>W</small></td><td class="num" data-pct="Pdrec">0.00%</td></tr>
+      <tr class="total-row"><td colspan="3">合计（全部 8 项）</td><td class="num"><span class="val" data-out="total">0.5187</span> W</td><td class="num">100%</td></tr>
+    </table>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar">
+        <div class="b4" data-bar="Pon" title="导通损耗" style="width:49.4%">49.4%</div>
+        <div class="b2" data-bar="Pon_off" title="关断交叉损耗" style="width:44.0%">44.0%</div>
+        <div class="b5" data-bar="Pdrive" title="驱动损耗" style="width:6.1%">6.1%</div>
+        <div class="b6" data-bar="Pdf" title="体二极管正向损耗" style="width:0.45%"></div>
+        <div class="b7" data-bar="Poff" title="截止损耗" style="width:0.04%"></div>
+        <div class="b1" data-bar="Poff_on" title="开通交叉损耗" style="width:0%"></div>
+        <div class="b3" data-bar="Pds" title="泄放损耗" style="width:0%"></div>
+        <div class="b8" data-bar="Pdrec" title="体二极管反向恢复损耗" style="width:0%"></div>
+      </div>
+      <div class="legend">
+        <span><i class="dot b4"></i>导通损耗 P<sub>on</sub></span>
+        <span><i class="dot b2"></i>关断交叉损耗 P<sub>on_off</sub></span>
+        <span><i class="dot b5"></i>驱动损耗 P<sub>drive</sub></span>
+        <span><i class="dot b1"></i>开通交叉损耗 P<sub>off_on</sub> <small>(×k)</small></span>
+        <span><i class="dot b3"></i>泄放损耗 P<sub>ds</sub> <small>(×k)</small></span>
+        <span><i class="dot b8"></i>反向恢复 P<sub>d_recover</sub> <small>(×k)</small></span>
+        <span><i class="dot b6"></i>体二极管正向 P<sub>d_f</sub></span>
+        <span><i class="dot b7"></i>截止损耗 P<sub>off</sub></span>
+      </div>
+    </div>
+
+    <p class="desc" style="margin-top:18px">当前 ZVS 设定下 <b>k = <span data-txt="k">0</span></b>，开通交叉、泄放与反向恢复三项均按 0 计，损耗主要来自<b>导通损耗（<span data-txt="PonPct">49.4%</span>）</b>与<b>关断交叉损耗（<span data-txt="PonoffPct">44.0%</span>）</b>；开关相关损耗合计 <b><span data-txt="switchTotal">0.2283</span> W</b>，约占 <b><span data-txt="switchPct">44.0%</span></b>。若切换为硬开关（k = 1），这三项重新计入，总损耗为 <b><span data-txt="totalHard">2.175</span> W</b>。优化方向：减小 R<sub>drive_off</sub> 以缩短 t6、t7，或选用更低 Q<sub>gd</sub> / Coss 的器件。</p>
+  </section>
+
+  <!-- ================= 8 备注 ================= -->
+  <section>
+    <h2><span class="no">08</span>计算依据与备注</h2>
+    <div class="tbl-scroll">
+    <table>
+      <tr><th style="width:30%">项目</th><th>说明</th></tr>
+      <tr><td>数据来源</td><td>Mathcad 计算书《MOS损耗计算 -V02.mcdx》<b>更新版</b>，公式与默认数值 1:1 对应原文件计算结果（新版新增 ZVS 修正与反向恢复电荷）</td></tr>
+      <tr><td>参数可调</td><td>01 章参数改为可编辑输入，所有派生量、t1~t8、损耗、汇总占比与图表由页面脚本按原公式实时重算；MOS 型号（文档标识）与 ZVS 开关同样可编辑；输入仅保存在本机浏览器</td></tr>
+      <tr><td>ZVS 修正</td><td>aa = 1 表示实现零电压开通，k = if(aa = 1, 0, 1)；k 仅乘在 P<sub>off_on</sub>、P<sub>ds</sub>、P<sub>d_recover</sub> 三项上，关断交叉损耗 P<sub>on_off</sub> 不受影响</td></tr>
+      <tr><td>温度基准</td><td>所有损耗均按 MOS 稳态工作在 100 ℃ 计算（Vgsth、Rdson 已作温度修正）</td></tr>
+      <tr><td>开通/关断时间模型</td><td>基于 RC 一阶充放电模型分段计算 t1~t8，取 2.303 个时间常数（ln10）作为过程结束判据</td></tr>
+      <tr><td>反向恢复损耗</td><td>新版以 Q<sub>rr</sub> = 30 nC 替代旧版空的 T<sub>rr</sub> / I<sub>rr</sub> 占位，按 Q<sub>rr</sub>·V<sub>ds</sub>·f·k 计算，已完整计入汇总</td></tr>
+      <tr><td>阶段名称注释</td><td>t1~t8 各阶段的物理含义为本文档补充说明，原文件仅给出公式与编号</td></tr>
+    </table>
+    </div>
+  </section>
+
+  <footer>
+    MOS 损耗计算书 · <span data-model>LSD65R380GF</span> · 依据 Mathcad 计算书 V02 更新版整理生成 · 参数可调 / ZVS 修正版<br>
+    生成日期：2026-11-09
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ── 原始输入（与 Mathcad 计算书一致） ──────────────────────────
+  const DEFAULTS = {
+    vgsth25: 3.5, theta1: 0.83, rdson25: 0.34, theta2: 1.7,
+    qgs: 3.6, qgd: 6.6, qg: 21,
+    ciss0: 1500, crss0: 400, cossEr: 20, crssEr: 1.7,
+    idss: 1, vsd: 1.1, qrr: 30,
+    model: 'LSD65R380GF',
+    zvs: 1,
+    vdrive: 15, vplateau: 4, vsat: 0.2, fkHz: 100, duty: 0.5,
+    ron: 39, roff: 10, vds: 400, i: 0.564, irms: 0.666,
+    td: 300, tdmax: 262.2
+  };
+  const STORE = 'mos-loss-params-v1';
+  const P = Object.assign({}, DEFAULTS);
+
+  // 单位表：用于公式结果框
+  const UNIT = {
+    vgsth100:'V', rdson100:'Ω', cgs:'pF', coer:'pF',
+    t1:'ns', t2:'ns', t3:'ns', t4:'ns', t5:'ns', t6:'ns', t7:'ns', t8:'ns',
+    Poff_on:'W', Pon_off:'W', Pds:'W', Pon:'W', Poff:'W', Pdrive:'W', Pdf:'W', Pdrec:'W',
+    If:'A', Vsd:'V', total:'W', switchTotal:'W', aa:'—', k:'—'
+  };
+  const NAME = {
+    Poff_on:'开通交叉', Pon_off:'关断交叉', Pds:'泄放', Pon:'导通',
+    Poff:'截止', Pdrive:'驱动', Pdf:'体二极管正向', Pdrec:'体二极管反向恢复'
+  };
+  const LOSS_KEYS = ['Poff_on','Pon_off','Pds','Pon','Poff','Pdrive','Pdf','Pdrec'];
+
+  // ── 数字格式化（去掉尾部多余的 0，避免 23.400 这种） ──────────
+  function fmt(v, sig) {
+    sig = sig || 4;
+    if (!Number.isFinite(v)) return '—';
+    if (v === 0) return '0';
+    const p = Number(v.toPrecision(sig));
+    if (Math.abs(p) >= 1e-6) {
+      return p.toFixed(12).replace(/0+$/, '').replace(/\.$/, '');
+    }
+    return p.toExponential(2).replace(/\.0+e/, 'e');
+  }
+
+  // ── 按原 Mathcad 公式重算 ─────────────────────────────────────
+  function compute() {
+    const p = P;
+    const L = Math.log;
+    const r = {};
+
+    // ZVS 判定：aa = 1（实现零电压开通）→ k = 0；否则 k = 1
+    r.aa = Number(p.zvs);
+    r.k = (r.aa === 1 ? 0 : 1);
+
+    r.vgsth100 = p.vgsth25 * p.theta1;
+    r.rdson100 = p.rdson25 * p.theta2;
+    r.cgs = p.ciss0 - p.crss0;
+    r.coer = p.cossEr - p.crssEr;
+
+    // Ω·pF = 1e-12 s = 1e-3 ns
+    const tauOn = p.ron * r.cgs * 1e-3;
+    const tauOff = p.roff * r.cgs * 1e-3;
+
+    r.t1 = -tauOn * L((p.vdrive - r.vgsth100) / p.vdrive);
+    r.t2 = -tauOn * L((p.vdrive - p.vplateau) / (p.vdrive - r.vgsth100));
+    r.t3 = p.qgd * p.ron / (p.vdrive - p.vplateau);
+    r.t4 = 2.303 * tauOn - r.t1 - r.t2;
+
+    r.t5 = -tauOff * L((p.vplateau - p.vsat) / (p.vdrive - p.vsat));
+    r.t6 = p.qgd * p.roff / p.vplateau;
+    r.t7 = tauOff * L((p.vplateau - p.vsat) / (r.vgsth100 - p.vsat));
+    r.t8 = 2.303 * tauOff - r.t5 - r.t7;
+
+    const Hz = p.fkHz * 1e3;
+    r.Poff_on = 0.5 * p.vds * p.i * (r.t2 + r.t3) * 1e-9 * Hz * r.k;
+    r.Pon_off = 0.5 * p.vds * p.i * (r.t6 + r.t7) * 1e-9 * Hz;
+    r.Pds = 0.5 * r.coer * 1e-12 * p.vds * p.vds * Hz * r.k;
+    r.Pon = p.irms * p.irms * r.rdson100;
+    r.Poff = p.vds * p.idss * 1e-6 * (1 - p.duty);
+    r.Pdrive = p.vdrive * p.qg * 1e-9 * Hz;
+    r.If = p.i;
+    r.Vsd = p.vsd;
+    r.Pdf = p.i * p.vsd * (p.td - p.tdmax) * 1e-9 * Hz;
+    r.Pdrec = p.qrr * 1e-9 * p.vds * Hz * r.k;
+
+    r.total = LOSS_KEYS.reduce(function (s, k) { return s + (Number.isFinite(r[k]) ? r[k] : 0); }, 0);
+    r.switchTotal = r.Poff_on + r.Pon_off + r.Pds;
+    r.switchPct = r.total > 0 ? (r.switchTotal / r.total * 100) : 0;
+    // 若切到硬开关(k=1)时的总损耗，用于汇总文字对照
+    const fullOn = 0.5 * p.vds * p.i * (r.t2 + r.t3) * 1e-9 * Hz;
+    const fullDs = 0.5 * r.coer * 1e-12 * p.vds * p.vds * Hz;
+    const fullRec = p.qrr * 1e-9 * p.vds * Hz;
+    r.totalHard = r.total + (1 - r.k) * (fullOn + fullDs + fullRec);
+
+    // 最大损耗项
+    let mk = LOSS_KEYS[0];
+    LOSS_KEYS.forEach(function (k) { if ((r[k] || 0) > (r[mk] || 0)) mk = k; });
+    r.maxName = NAME[mk];
+    r.maxVal = r[mk];
+    r.maxPct = r.total > 0 ? (r[mk] / r.total * 100).toFixed(1) + '%' : '—';
+
+    // 公式里「代入数值」的表达式
+    const F = function (v) { return fmt(v, 5); };
+    r.expr = {
+      vgsth: F(p.vgsth25) + ' V × ' + F(p.theta1),
+      rdson: F(p.rdson25) + ' Ω × ' + F(p.theta2),
+      cgs: F(p.ciss0) + ' pF − ' + F(p.crss0) + ' pF',
+      coer: F(p.cossEr) + ' pF − ' + F(p.crssEr) + ' pF',
+      Poff_on: '0.5 × ' + F(p.vds) + ' V × ' + F(p.i) + ' A × ' + F(r.t2 + r.t3) + ' ns × ' + F(p.fkHz) + ' kHz × <span class="k-num">' + r.k + '</span>',
+      Pon_off: '0.5 × ' + F(p.vds) + ' V × ' + F(p.i) + ' A × ' + F(r.t6 + r.t7) + ' ns × ' + F(p.fkHz) + ' kHz',
+      Pds: '0.5 × ' + F(r.coer) + ' pF × (' + F(p.vds) + ' V)² × ' + F(p.fkHz) + ' kHz × <span class="k-num">' + r.k + '</span>',
+      Pon: '(' + F(p.irms) + ' A)² × ' + F(r.rdson100) + ' Ω',
+      Poff: F(p.vds) + ' V × ' + F(p.idss) + ' μA × ' + F(1 - p.duty),
+      Pdrive: F(p.vdrive) + ' V × ' + F(p.qg) + ' nC × ' + F(p.fkHz) + ' kHz',
+      Pdf: F(p.i) + ' A × ' + F(p.vsd) + ' V × ' + F(p.td - p.tdmax) + ' ns × ' + F(p.fkHz) + ' kHz',
+      Pdrec: F(p.qrr) + ' nC × ' + F(p.vds) + ' V × ' + F(p.fkHz) + ' kHz × <span class="k-num">' + r.k + '</span>'
+    };
+    r.txt = {
+      theta1: F(p.theta1), theta2: F(p.theta2), vsd: F(p.vsd), qrr: F(p.qrr),
+      k: String(r.k),
+      switchTotal: F(r.switchTotal), switchPct: r.switchPct.toFixed(1) + '%',
+      PonPct: (r.total > 0 ? (r.Pon / r.total * 100).toFixed(1) : '0.0') + '%',
+      PonoffPct: (r.total > 0 ? (r.Pon_off / r.total * 100).toFixed(1) : '0.0') + '%',
+      totalHard: F(r.totalHard)
+    };
+    r.chip = { fkHz: F(p.fkHz), vds: F(p.vds), duty: F(p.duty), k: String(r.k) };
+    return r;
+  }
+
+  // ── 把结果写回页面 ────────────────────────────────────────────
+  function render() {
+    const r = compute();
+    let bad = 0;
+
+    document.querySelectorAll('[data-out]').forEach(function (el) {
+      const k = el.getAttribute('data-out');
+      const v = r[k];
+      const sig = Number(el.getAttribute('data-sig')) || 4;
+      let text;
+      if (typeof v === 'number') {
+        if (!Number.isFinite(v)) { bad++; }
+        text = fmt(v, sig);
+      } else {
+        text = (v === undefined || v === null) ? '' : String(v);
+      }
+      // 结果框带单位：textContent 会清掉子元素，故数值与 <small>单位</small> 一起写回
+      const unit = el.getAttribute('data-unit');
+      if (unit) {
+        el.textContent = text + ' ';
+        const u = document.createElement('small');
+        u.textContent = unit;
+        el.appendChild(u);
+      } else {
+        el.textContent = text;
+      }
+    });
+
+    document.querySelectorAll('[data-pct]').forEach(function (el) {
+      const k = el.getAttribute('data-pct');
+      const v = r[k];
+      if (!Number.isFinite(v)) bad++;
+      el.textContent = r.total > 0 ? (v / r.total * 100).toFixed(1) + '%' : '—';
+      if (r.total > 0 && v / r.total * 100 < 0.1) el.textContent = (v / r.total * 100).toFixed(2) + '%';
+    });
+
+    document.querySelectorAll('[data-bar]').forEach(function (el) {
+      const k = el.getAttribute('data-bar');
+      const pct = r.total > 0 ? r[k] / r.total * 100 : 0;
+      el.style.width = Math.max(0, pct) + '%';
+      el.textContent = pct >= 4 ? pct.toFixed(1) + '%' : '';
+      el.setAttribute('title', (NAME[k] || k) + ' ' + fmt(r[k], 4) + ' W（' + pct.toFixed(2) + '%）');
+    });
+
+    document.querySelectorAll('[data-expr]').forEach(function (el) {
+      const v = r.expr[el.getAttribute('data-expr')] || '';
+      // 仅含 k 数值片段时用 innerHTML（内容均为数字/单位符号，无外部输入）
+      if (v.indexOf('<span class="k-num">') !== -1) el.innerHTML = v;
+      else el.textContent = v;
+    });
+    document.querySelectorAll('[data-txt]').forEach(function (el) {
+      el.textContent = r.txt[el.getAttribute('data-txt')] || '';
+    });
+    // MOS 型号：文档标识（不参与数值计算）
+    document.querySelectorAll('[data-model]').forEach(function (el) {
+      el.textContent = P.model;
+    });
+    document.title = 'MOS损耗计算书 · ' + P.model;
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc) {
+      metaDesc.setAttribute('content', P.model + ' 功率 MOSFET 损耗计算书：基于 100℃ 结温假设，涵盖开关交叉损耗、导通损耗、驱动损耗、体二极管损耗的公式推导与结果汇总；含 ZVS 修正系数与反向恢复损耗，参数可编辑并实时重算。');
+    }
+    document.querySelectorAll('[data-chip]').forEach(function (el) {
+      el.textContent = r.chip[el.getAttribute('data-chip')] || '';
+    });
+
+    const st = document.getElementById('status');
+    if (bad > 0 || !Number.isFinite(r.total) || r.total <= 0) {
+      st.textContent = '参数组合无效';
+      st.className = 'status bad';
+    } else {
+      st.textContent = '已同步';
+      st.className = 'status';
+    }
+  }
+
+  // ── 输入绑定 ──────────────────────────────────────────────────
+  const inputs = Array.prototype.slice.call(document.querySelectorAll('input.p, select.p'));
+
+  function mark(el) {
+    const k = el.getAttribute('data-k');
+    const d = DEFAULTS[k];
+    const changed = (typeof d === 'number')
+      ? Number(el.value) !== d
+      : String(el.value).trim() !== String(d);
+    el.classList.toggle('changed', changed);
+  }
+
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify(P)); } catch (e) { /* 隐私模式忽略 */ }
+  }
+
+  inputs.forEach(function (el) {
+    const k = el.getAttribute('data-k');
+    function onEdit() {
+      const raw = el.value.trim();
+      const isText = (k === 'model');
+      let v;
+      if (raw === '') {
+        el.classList.add('invalid');
+        const s = document.getElementById('status');
+        s.textContent = isText ? '型号不能为空' : '输入无效';
+        s.className = 'status bad';
+        return;                    // 保留上一次有效值，不写空值 / NaN
+      }
+      if (isText) {
+        v = raw;
+      } else {
+        v = Number(raw);
+        if (!Number.isFinite(v)) {
+          el.classList.add('invalid');
+          const s = document.getElementById('status');
+          s.textContent = '输入无效';
+          s.className = 'status bad';
+          return;
+        }
+      }
+      el.classList.remove('invalid');
+      P[k] = v;
+      mark(el);
+      save();
+      render();
+    }
+    el.addEventListener('input', onEdit);
+    if (el.tagName === 'SELECT') el.addEventListener('change', onEdit);
+  });
+
+  // 恢复本地保存的参数
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (saved && typeof saved === 'object') {
+      Object.keys(DEFAULTS).forEach(function (k) {
+        if (typeof DEFAULTS[k] === 'number') {
+          if (Number.isFinite(saved[k])) P[k] = saved[k];
+        } else if (typeof saved[k] === 'string' && saved[k].trim() !== '') {
+          P[k] = saved[k];
+        }
+      });
+      inputs.forEach(function (el) {
+        el.value = P[el.getAttribute('data-k')];
+        mark(el);
+      });
+    }
+  } catch (e) { /* 忽略损坏的本地数据 */ }
+
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    Object.assign(P, DEFAULTS);
+    inputs.forEach(function (el) {
+      el.value = P[el.getAttribute('data-k')];
+      el.classList.remove('invalid', 'changed');
+    });
+    try { localStorage.removeItem(STORE); } catch (e) {}
+    render();
+  });
+
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
