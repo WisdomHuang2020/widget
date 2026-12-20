@@ -273,6 +273,48 @@
     .frac .num,.frac .den{padding-left:3px; padding-right:3px; font-size:.9em}
   }
 
+  /* ---------- Datasheet PDF 导入 ---------- */
+  .toolbar .tb-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .ds-mask{position:fixed; inset:0; z-index:9999; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; padding:18px}
+  .ds-mask[hidden]{display:none}
+  .ds-dialog{width:min(760px,100%); max-height:90vh; display:flex; flex-direction:column; background:var(--card); color:var(--ink); border:1px solid var(--line); border-radius:14px; box-shadow:0 20px 60px rgba(0,0,0,.45); overflow:hidden}
+  .ds-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid var(--line); background:var(--bg)}
+  .ds-head b{display:block; font-size:15px; line-height:1.4}
+  .ds-head small{display:block; margin-top:2px; font-size:11.5px; color:var(--ink-2)}
+  .ds-x{border:0; background:transparent; color:var(--ink-2); font-size:24px; line-height:1; cursor:pointer; padding:0 4px}
+  .ds-x:hover{color:var(--ink)}
+  .ds-body{padding:14px 18px; overflow:auto; flex:1}
+  .ds-msg{font-size:13px; color:var(--ink-2); line-height:1.8; padding:10px 0}
+  .ds-msg.err{color:#c2571a}
+  .ds-bar{height:6px; border-radius:999px; background:var(--line); overflow:hidden; margin-top:4px}
+  .ds-bar i{display:block; height:100%; background:var(--accent); transition:width .2s}
+  .ds-info{font-size:12.5px; color:var(--ink-2); line-height:1.7; margin-bottom:8px}
+  .ds-warn{margin-bottom:10px; padding:8px 11px; border:1px solid var(--warn-line); background:var(--warn-bg); color:var(--warn-ink); border-radius:8px; font-size:12px; line-height:1.6}
+  .ds-hint{font-size:12px; color:var(--ink-2); margin-top:10px}
+  .ds-link{border:0; background:transparent; color:var(--accent); text-decoration:underline; cursor:pointer; font:inherit; padding:0}
+  .ds-row{display:grid; grid-template-columns:22px minmax(150px,1.3fr) 110px 44px minmax(0,1.5fr); gap:8px; align-items:center; padding:7px 0; border-bottom:1px dashed var(--line); font-size:13px}
+  .ds-row.head{font-size:11.5px; color:var(--ink-2); border-bottom-style:solid; padding:4px 0}
+  .ds-row.off .ds-name,.ds-row.off .ds-unit{color:var(--ink-3)}
+  .ds-row input[type=checkbox]{width:15px; height:15px; accent-color:var(--accent); cursor:pointer}
+  .ds-row .ds-name{line-height:1.4}
+  .ds-row .ds-val{width:100%; min-width:0; padding:5px 7px; border:1px solid var(--line); border-bottom:2px solid var(--accent); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; font-size:12.5px}
+  .ds-row .ds-val:focus{outline:none; border-color:var(--accent)}
+  .ds-row .ds-unit{font-size:12px; color:var(--ink-2)}
+  .ds-row .ds-src{font-size:11px; color:var(--ink-3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ds-foot{display:flex; align-items:center; gap:10px; padding:12px 18px; border-top:1px solid var(--line); background:var(--bg)}
+  .ds-foot .ds-privacy{flex:1; font-size:11px; color:var(--ink-3); line-height:1.5}
+  .ds-foot button{padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; font-size:12.5px; cursor:pointer; white-space:nowrap}
+  .ds-foot button.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .ds-foot button:disabled{opacity:.45; cursor:not-allowed}
+  @media (max-width:640px){
+    .ds-row{grid-template-columns:22px minmax(0,1fr) 96px 38px}
+    .ds-row .ds-src,.ds-row.head span:last-child{display:none}
+    .ds-row.head span:nth-child(5){display:none}
+    .ds-foot{flex-wrap:wrap}
+    .ds-foot .ds-privacy{flex-basis:100%}
+  }
+  @media print{.ds-mask{display:none!important}}
+
 /* pk-theme-css-start */
 html[data-theme="dark-teal"]{--bg:#0a0a0a;--card:#171717;--line:#404040;
 --ink:#f5f5f5;--ink-2:#a3a3a3;--ink-3:#a3a3a3;
@@ -379,10 +421,12 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
   <div class="toolbar">
     <div class="tb-txt">
       <strong>参数可调模式</strong>修改 01 章表格里的数值，下方所有公式结果、汇总与占比会实时重算。
-      <small>输入会保存在本浏览器（localStorage）；「恢复原始值」可还原为计算书原始数据。01 章顶部的 MOS 型号与 ZVS 开关同样可编辑（型号仅作文档标识，不参与数值计算）；θ₁ / θ₂ 对应 100 ℃ 假设。</small>
+      <small>输入会保存在本浏览器（localStorage）；「恢复原始值」可还原为计算书原始数据；「导入 Datasheet」可从 MOSFET 数据手册 PDF（含扫描件 OCR）自动读取参数，仅本机解析、不上传服务器。01 章顶部的 MOS 型号与 ZVS 开关同样可编辑（型号仅作文档标识，不参与数值计算）；θ₁ / θ₂ 对应 100 ℃ 假设。</small>
     </div>
+    <button type="button" id="importBtn">导入 Datasheet</button>
     <button type="button" id="resetBtn" class="ghost">恢复原始值</button>
     <button type="button" id="printBtn">打印 / 存 PDF</button>
+    <input type="file" id="importFile" accept="application/pdf,.pdf" hidden>
     <span class="status" id="status">已同步</span>
   </div>
 
@@ -745,6 +789,25 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
   </footer>
 </div>
 
+<!-- Datasheet PDF 导入弹窗 -->
+<div class="ds-mask" id="dsMask" hidden>
+  <div class="ds-dialog" role="dialog" aria-modal="true" aria-labelledby="dsTitle">
+    <div class="ds-head">
+      <div>
+        <b id="dsTitle">导入 MOSFET Datasheet</b>
+        <small>自动读取 Vgs(th)、Rdson、Qg/Qgs/Qgd、Qrr、Ciss/Coss/Crss、Idss、Vsd 等参数</small>
+      </div>
+      <button type="button" class="ds-x" id="dsClose" aria-label="关闭">×</button>
+    </div>
+    <div class="ds-body" id="dsBody"></div>
+    <div class="ds-foot">
+      <span class="ds-privacy">仅在本机浏览器解析，PDF 不会上传服务器 · 识别结果仅供参考，请对照数据手册核对。</span>
+      <button type="button" id="dsCancel">取消</button>
+      <button type="button" class="primary" id="dsApply">应用到参数</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -1034,5 +1097,6 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
   render();
 })();
 </script>
+<script src="./mos-datasheet-import.js"></script>
 </body>
 </html>
