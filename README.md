@@ -17,7 +17,7 @@
 | UGR 灯具眩光值计算器 | `/tools/ugr-calculator.html` | 独立单文件 HTML：IES LM-63 → CIE 190:2010 目录法完整 UGR 数表，可导出 CSV |
 | 多功能照明计算器 | `/tools/multi-function-lighting-calculator.html` | 独立单文件 HTML：输入 SPD，综合计算色度、色温、显色指数与光度参数 |
 | 混色温计算器 | `/tools/mixed-color-temperature-calculator.html` | 独立单文件 HTML：两路光源三刺激值相加，可调占空比求混合色坐标 / 光通量 / CCT；方案 A 上下分区，左栏为结果卡 + 紧凑色容差卡（目标色温 `3000 K` 同行、混合色坐标单行；末块弹性填满，底边与右栏齐平），右栏 CIE 图卡与左栏等高且等比填满，绿色混合点可拖动并联动滑块，显示相对 ANSI C78.377-2024 目标中心点的色容差；目标色温混色表支持「最优化各目标色温」，逐行以 0.1% 步长遍历 1001 个占空比，取该色温下最小 SDCM 并写回该行占空比 |
-| MOS 损耗计算书 | `/tools/mos-loss-calculator.html` | 独立单文件 HTML：基于 100℃ 结温假设，计算开关交叉 / 导通 / 驱动 / 体二极管 / 反向恢复损耗，含 ZVS 修正系数，参数可调实时重算；支持「导入 Datasheet」：选 PDF 后在浏览器本机解析（PDF.js 文字层，扫描件自动回退 Tesseract OCR），提取 Vgs(th)/Rdson/Qg/Qgs/Qgd/Qrr/Ciss/Crss/Coss(er)/Crss(er)/Idss/Vsd/型号，弹出核对表勾选后一键写入参数并重算，文件不上传服务器 |
+| MOS 损耗计算书 | `/tools/mos-loss-calculator.html` | 独立单文件 HTML：基于 100℃ 结温假设，计算开关交叉 / 导通 / 驱动 / 体二极管 / 反向恢复损耗，含 ZVS 修正系数，参数可调实时重算；支持「导入 Datasheet」：选 PDF 后在浏览器本机解析（PDF.js 文字层，扫描件自动回退 Tesseract OCR），提取 Vgs(th)/Rdson/Qg/Qgs/Qgd/Qrr/Ciss/Crss/Coss(er)/Crss(er)/Idss/Vsd/型号，并提取手册额定 VDS(max) 与各项测试条件；核对弹窗分「器件特性参数」（逐项标注测试条件与手册原文）与「电路工作条件」（带入当前母线电压/电流/驱动电压/频率等 12 项，可直接改后随导入一并写入并重算）两区，实时校验工作条件与手册测试条件/额定值的差异；导入后在页顶提示来源、额定越限、80% 降额、驱动电压与 Qg 测试条件不一致等核对项，并对 t₄/t₈/死区 Td 可能出现负值的边界做钳零与提示，文件不上传服务器 |
 | 读者留言 | `/feedback` | 读者指出计算错误或文档疏漏。留言不公开，仅作者在后台可见 |
 | 后台 | `/admin` | 留言查看 / 标记 / 归档 / 删除、修改密码。不在导航中露出，直达访问 |
 | 关于 | `/about` | 公式出处、假设口径、已知偏差方向、免责声明 |

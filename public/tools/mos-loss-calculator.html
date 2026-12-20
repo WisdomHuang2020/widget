@@ -315,6 +315,37 @@
   }
   @media print{.ds-mask{display:none!important}}
 
+  /* 计算书页面提示区（导入核对 / 公式边界提示） */
+  .calc-alerts{margin:0 0 14px; display:flex; flex-direction:column; gap:6px}
+  .calc-alerts[hidden]{display:none}
+  .ca-item{padding:8px 11px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink-2); font-size:12px; line-height:1.68}
+  .ca-item b{color:var(--ink)}
+  .ca-item.src{border-style:dashed}
+  .ca-item.warn{border-color:var(--warn-line); background:var(--warn-bg); color:var(--warn-ink)}
+  .ca-item.err{border-color:#dc2626; background:var(--warn-bg); color:var(--warn-ink)}
+  .ca-tag{display:inline-block; margin-right:6px; padding:0 6px; border-radius:999px; border:1px solid currentColor; font-size:11px; font-weight:700; line-height:1.55; vertical-align:1px}
+  @media print{.calc-alerts{display:flex!important} .ca-item{break-inside:avoid}}
+  /* 导入弹窗内的工作条件区 */
+  .ds-sec{font-size:12px; font-weight:700; color:var(--ink); margin:14px 0 6px; padding-top:10px; border-top:1px solid var(--line); display:flex; align-items:baseline; gap:6px; flex-wrap:wrap}
+  .ds-sec small{font-weight:400; color:var(--ink-3); font-size:11px}
+  .ds-row .ds-src .ds-cond{display:block; color:var(--ink-2); font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .ds-row .ds-src .ds-quote{display:block; color:var(--ink-3); overflow:hidden; text-overflow:ellipsis}
+  .ds-meta{margin:0 0 8px; padding:8px 10px; border:1px dashed var(--line); border-radius:8px; font-size:12px; color:var(--ink-2); line-height:1.7; background:var(--bg)}
+  .ds-meta b{color:var(--ink)}
+  .ds-work-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px 18px}
+  .ds-work-item{display:flex; align-items:center; gap:8px; font-size:12.5px; padding:2px 0}
+  .ds-work-item .ds-work-name{flex:1; min-width:0; color:var(--ink-2); line-height:1.4}
+  .ds-work-item input{width:92px; padding:5px 7px; border:1px solid var(--line); border-bottom:2px solid var(--accent); border-radius:6px; background:var(--bg); color:var(--ink); font:inherit; font-size:12.5px; text-align:right}
+  .ds-work-item input:focus{outline:none; border-color:var(--accent)}
+  .ds-work-item input.invalid{border-color:#dc2626; border-bottom-color:#dc2626}
+  .ds-work-item .ds-unit{width:30px; font-size:11.5px; color:var(--ink-2)}
+  .ds-checks{display:flex; flex-direction:column; gap:5px; margin-top:10px}
+  .ds-check{padding:7px 10px; border-radius:8px; font-size:12px; line-height:1.65; border:1px solid var(--line); background:var(--bg); color:var(--ink-2)}
+  .ds-check.err{border-color:#dc2626; color:#c2571a}
+  .ds-check.warn{border-color:var(--warn-line); background:var(--warn-bg); color:var(--warn-ink)}
+  .ds-check.info{border-color:var(--line); background:var(--accent-bg); color:var(--ink-2)}
+  .ds-check .ds-link{margin-left:2px}
+  @media (max-width:640px){.ds-work-grid{grid-template-columns:1fr}}
 /* pk-theme-css-start */
 html[data-theme="dark-teal"]{--bg:#0a0a0a;--card:#171717;--line:#404040;
 --ink:#f5f5f5;--ink-2:#a3a3a3;--ink-3:#a3a3a3;
@@ -421,7 +452,7 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
   <div class="toolbar">
     <div class="tb-txt">
       <strong>参数可调模式</strong>修改 01 章表格里的数值，下方所有公式结果、汇总与占比会实时重算。
-      <small>输入会保存在本浏览器（localStorage）；「恢复原始值」可还原为计算书原始数据；「导入 Datasheet」可从 MOSFET 数据手册 PDF（含扫描件 OCR）自动读取参数，仅本机解析、不上传服务器。01 章顶部的 MOS 型号与 ZVS 开关同样可编辑（型号仅作文档标识，不参与数值计算）；θ₁ / θ₂ 对应 100 ℃ 假设。</small>
+      <small>输入会保存在本浏览器（localStorage）；「恢复原始值」可还原为计算书原始数据（并清除导入记录）；「导入 Datasheet」可从 MOSFET 数据手册 PDF（含扫描件 OCR）自动读取参数与测试条件，并弹出工作条件核对区（可直接修改母线电压、电流、驱动电压、开关频率等）；仅本机解析、不上传服务器。θ₁ / θ₂ 对应 100 ℃ 假设。</small>
     </div>
     <button type="button" id="importBtn">导入 Datasheet</button>
     <button type="button" id="resetBtn" class="ghost">恢复原始值</button>
@@ -437,6 +468,9 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     <div class="kpi"><div class="k">导通损耗</div><div class="v"><span data-out="Pon" data-sig="3">0.256</span><small>W</small></div><div class="note">I²R · 100℃ Rdson</div></div>
     <div class="kpi"><div class="k">开关损耗合计</div><div class="v"><span data-out="switchTotal" data-sig="3">0.228</span><small>W</small></div><div class="note">开通+关断+泄放</div></div>
   </div>
+
+  <!-- 导入来源 / 工作条件核对 / 公式边界提示（由脚本动态填充） -->
+  <div class="calc-alerts" id="calcAlerts" hidden aria-live="polite"></div>
 
   <!-- ================= 1 输入参数 ================= -->
   <section>
@@ -795,7 +829,7 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     <div class="ds-head">
       <div>
         <b id="dsTitle">导入 MOSFET Datasheet</b>
-        <small>自动读取 Vgs(th)、Rdson、Qg/Qgs/Qgd、Qrr、Ciss/Coss/Crss、Idss、Vsd 等参数</small>
+        <small>自动读取 Vgs(th)、Rdson、Qg/Qgs/Qgd、Qrr、Ciss/Coss/Crss、Idss、Vsd 与测试条件，并可核对电路工作条件</small>
       </div>
       <button type="button" class="ds-x" id="dsClose" aria-label="关闭">×</button>
     </div>
@@ -803,7 +837,7 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     <div class="ds-foot">
       <span class="ds-privacy">仅在本机浏览器解析，PDF 不会上传服务器 · 识别结果仅供参考，请对照数据手册核对。</span>
       <button type="button" id="dsCancel">取消</button>
-      <button type="button" class="primary" id="dsApply">应用到参数</button>
+      <button type="button" class="primary" id="dsApply">应用到参数并重算</button>
     </div>
   </div>
 </div>
@@ -857,6 +891,11 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     const p = P;
     const L = Math.log;
     const r = {};
+    const issues = [];
+    r.issues = issues;
+    const addIssue = function (level, tag, html) {
+      issues.push({ level: level, html: '<span class="ca-tag">' + tag + '</span>' + html });
+    };
 
     // ZVS 判定：aa = 1（实现零电压开通）→ k = 0；否则 k = 1
     r.aa = Number(p.zvs);
@@ -867,6 +906,15 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     r.cgs = p.ciss0 - p.crss0;
     r.coer = p.cossEr - p.crssEr;
 
+    // 参数合法性提示（阈值/平台/电容组合，出现时报「参数组合无效」）
+    if (!(r.cgs > 0)) addIssue('err', '无效', '输入电容 C<sub>iss</sub>（' + fmt(p.ciss0) + ' pF）应大于反向传输电容 C<sub>rss</sub>（' + fmt(p.crss0) + ' pF），当前 C<sub>gs</sub> = ' + fmt(r.cgs) + ' pF。');
+    if (!(r.coer > 0)) addIssue('err', '无效', '等效 C<sub>oss(er)</sub>（' + fmt(p.cossEr) + ' pF）应大于等效 C<sub>rss(er)</sub>（' + fmt(p.crssEr) + ' pF），当前 C<sub>oer</sub> = ' + fmt(r.coer) + ' pF。');
+    if (!(p.vdrive > r.vgsth100)) addIssue('err', '无效', '驱动电压 V<sub>drive</sub>（' + fmt(p.vdrive) + ' V）必须高于 100 ℃ 阈值电压（' + fmt(r.vgsth100) + ' V）。');
+    if (!(p.vdrive > p.vplateau)) addIssue('err', '无效', '驱动电压 V<sub>drive</sub>（' + fmt(p.vdrive) + ' V）必须高于米勒平台电压 V<sub>plateau</sub>（' + fmt(p.vplateau) + ' V）。');
+    if (!(r.vgsth100 < p.vplateau)) addIssue('err', '无效', '100 ℃ 阈值电压 V<sub>gsth</sub>（' + fmt(r.vgsth100) + ' V）须低于米勒平台电压 V<sub>plateau</sub>（' + fmt(p.vplateau) + ' V），否则 t2 无解；请核对 V<sub>gsth</sub>、θ₁ 或平台电压。');
+    if (!(p.vplateau > p.vsat)) addIssue('err', '无效', '米勒平台电压 V<sub>plateau</sub>（' + fmt(p.vplateau) + ' V）须高于推挽下管饱和压降 V<sub>sat</sub>（' + fmt(p.vsat) + ' V）。');
+    if (!(r.vgsth100 > p.vsat)) addIssue('err', '无效', '100 ℃ 阈值电压（' + fmt(r.vgsth100) + ' V）须高于推挽下管饱和压降 V<sub>sat</sub>（' + fmt(p.vsat) + ' V）。');
+
     // Ω·pF = 1e-12 s = 1e-3 ns
     const tauOn = p.ron * r.cgs * 1e-3;
     const tauOff = p.roff * r.cgs * 1e-3;
@@ -874,12 +922,16 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     r.t1 = -tauOn * L((p.vdrive - r.vgsth100) / p.vdrive);
     r.t2 = -tauOn * L((p.vdrive - p.vplateau) / (p.vdrive - r.vgsth100));
     r.t3 = p.qgd * p.ron / (p.vdrive - p.vplateau);
-    r.t4 = 2.303 * tauOn - r.t1 - r.t2;
+    const t4raw = 2.303 * tauOn - r.t1 - r.t2;
+    r.t4 = t4raw > 0 ? t4raw : 0;
+    if (Number.isFinite(t4raw) && t4raw < 0) addIssue('warn', '边界', '开通末段过驱动时间 t<sub>4</sub> 按 2.303τ<sub>on</sub> − t<sub>1</sub> − t<sub>2</sub> 算得 <b>' + fmt(t4raw) + ' ns</b>（小于 0），显示按 0 处理；说明 C<sub>iss</sub>·R<sub>drive_on</sub> 偏小或 V<sub>gsth</sub> / 平台电压设置偏高，请核对参数。');
 
     r.t5 = -tauOff * L((p.vplateau - p.vsat) / (p.vdrive - p.vsat));
     r.t6 = p.qgd * p.roff / p.vplateau;
     r.t7 = tauOff * L((p.vplateau - p.vsat) / (r.vgsth100 - p.vsat));
-    r.t8 = 2.303 * tauOff - r.t5 - r.t7;
+    const t8raw = 2.303 * tauOff - r.t5 - r.t7;
+    r.t8 = t8raw > 0 ? t8raw : 0;
+    if (Number.isFinite(t8raw) && t8raw < 0) addIssue('warn', '边界', '关断末段剩余放电时间 t<sub>8</sub> 算得 <b>' + fmt(t8raw) + ' ns</b>（小于 0，即 t<sub>5</sub>+t<sub>7</sub> 已超过 2.303τ<sub>off</sub>），显示按 0 处理；常见于导入低阈值、大 C<sub>iss</sub> 的器件，请核对 V<sub>gsth</sub>（100 ℃ 约 ' + fmt(r.vgsth100) + ' V）、V<sub>plateau</sub> 与 R<sub>drive_off</sub>。');
 
     const Hz = p.fkHz * 1e3;
     r.Poff_on = 0.5 * p.vds * p.i * (r.t2 + r.t3) * 1e-9 * Hz * r.k;
@@ -890,7 +942,9 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
     r.Pdrive = p.vdrive * p.qg * 1e-9 * Hz;
     r.If = p.i;
     r.Vsd = p.vsd;
-    r.Pdf = p.i * p.vsd * (p.td - p.tdmax) * 1e-9 * Hz;
+    const pdfRaw = p.i * p.vsd * (p.td - p.tdmax) * 1e-9 * Hz;
+    r.Pdf = pdfRaw > 0 ? pdfRaw : 0;
+    if (Number.isFinite(pdfRaw) && pdfRaw < 0) addIssue('warn', '边界', '内置死区时间 T<sub>d</sub>（' + fmt(p.td) + ' ns）小于所需最大死区 T<sub>d_max</sub>（' + fmt(p.tdmax) + ' ns），体二极管正向导通损耗按 0 计（原式结果为 ' + fmt(pdfRaw) + ' W）；请确认死区设置是否足够。');
     r.Pdrec = p.qrr * 1e-9 * p.vds * Hz * r.k;
 
     r.total = LOSS_KEYS.reduce(function (s, k) { return s + (Number.isFinite(r[k]) ? r[k] : 0); }, 0);
@@ -1003,8 +1057,27 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
       el.textContent = r.chip[el.getAttribute('data-chip')] || '';
     });
 
+    // 页面顶部提示区：公式边界提示 + Datasheet 导入核对（由导入脚本提供钩子）
+    const alerts = (r.issues || []).slice();
+    if (typeof window.__mosImportChecks === 'function') {
+      const extra = window.__mosImportChecks(P, r) || [];
+      extra.forEach(function (it) { alerts.push(it); });
+    }
+    const box = document.getElementById('calcAlerts');
+    if (box) {
+      if (!alerts.length) { box.hidden = true; box.innerHTML = ''; }
+      else {
+        box.hidden = false;
+        box.innerHTML = alerts.map(function (a) {
+          const lvl = a.level === 'err' ? ' err' : (a.level === 'warn' ? ' warn' : (a.level === 'src' ? ' src' : ''));
+          return '<div class="ca-item' + lvl + '">' + (a.html || a.text || '') + '</div>';
+        }).join('');
+      }
+    }
+
+    const hasErr = (r.issues || []).some(function (it) { return it.level === 'err'; });
     const st = document.getElementById('status');
-    if (bad > 0 || !Number.isFinite(r.total) || r.total <= 0) {
+    if (bad > 0 || hasErr || !Number.isFinite(r.total) || r.total <= 0) {
       st.textContent = '参数组合无效';
       st.className = 'status bad';
     } else {
@@ -1012,6 +1085,9 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
       st.className = 'status';
     }
   }
+
+  // 供导入脚本在写入参数 / 清除导入记录后触发整页重算与提示刷新
+  window.__mosRefresh = render;
 
   // ── 输入绑定 ──────────────────────────────────────────────────
   const inputs = Array.prototype.slice.call(document.querySelectorAll('input.p, select.p'));
