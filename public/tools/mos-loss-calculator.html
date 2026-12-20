@@ -15,6 +15,7 @@
 })();
 </script>
 <!-- pk-theme-script-end -->
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>MOS损耗计算书 · LSD65R380GF</title>
@@ -271,6 +272,7 @@
     .paren{font-size:28px}
     .frac .num,.frac .den{padding-left:3px; padding-right:3px; font-size:.9em}
   }
+
 /* pk-theme-css-start */
 html[data-theme="dark-teal"]{--bg:#0a0a0a;--card:#171717;--line:#404040;
 --ink:#f5f5f5;--ink-2:#a3a3a3;--ink-3:#a3a3a3;
@@ -314,6 +316,8 @@ html[data-theme="sea-salt"]{--bg:#eef7f7;--card:#ffffff;--line:#c4dcda;
 --warn-bg:#f8fdfd;--warn-ink:#b2601f;--warn-line:#c4dcda;}
 /* MOS 损耗计算书：主体已变量化，这里只覆盖深色主题下会刺眼的硬编码浅色。
    图表色 .b1-.b8 是 8 个损耗项的语义色，不随主题变化。 */
+.pk-standalone-bar{max-width:960px;margin:0 auto;padding:14px 20px 0}
+.page{padding-top:12px}
 .doc-head{background:linear-gradient(135deg,var(--accent) 0%,var(--accent-2) 100%)!important}
 .toolbar{background:var(--card)!important;border-color:var(--line)!important}
 .toolbar button.ghost{background:var(--card)!important;color:var(--accent)!important}
@@ -353,6 +357,7 @@ input.p,select.p{background:var(--card)!important;color:var(--ink)!important}
 </div>
 </div>
 <!-- pk-tool-actions-end -->
+
 <div class="page">
 
   <!-- ================= 文档头 ================= -->
