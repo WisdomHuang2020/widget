@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ThemeSwitcher from './ThemeSwitcher'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend, ChevronDown, Wrench, Zap } from 'lucide-react'
+import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend, ChevronDown, Wrench, Zap, Package } from 'lucide-react'
 import BrandMark from './BrandMark'
 import { toolHref } from '../lib/toolLinks'
 
@@ -27,6 +27,9 @@ const calcGroup: NavGroup = {
   items: [
     { path: '/phase', label: '切相调压', desc: '触发角与电压有效值', icon: Waves },
     { path: '/battery', label: '电池估算', desc: '续航与充电时间', icon: BatteryCharging },
+    // 2026-12-22：包装工程计算器挂在同域 /packaging/ 子路径（独立仓库 packaging-engineering）。
+    // 用绝对 URL 以便 GitHub Pages 兜底站也能跳回正式域名；NavDropdown 对 href 一律新窗口打开。
+    { href: 'https://www.widget.power-knowledge.tech/packaging/', label: '包装工程计算器', desc: '装柜优化 / 包装重量', icon: Package },
   ],
 }
 
