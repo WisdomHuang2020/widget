@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator, Blend, Zap, Package } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator, Blend, Zap, Package, ChartColumn } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
 import ToolCard from '../components/ToolCard'
 
@@ -77,6 +77,13 @@ const standaloneTools = [
     subtitle: 'MOSFET Loss Calculator',
     desc: '基于 100℃ 结温假设，计算开关交叉、导通、驱动、体二极管及反向恢复损耗，含 ZVS 修正系数，参数可调实时重算。',
   },
+  {
+    href: toolHref('cpk-calculator.html'),
+    icon: ChartColumn,
+    title: 'CPK 过程能力分析',
+    subtitle: 'Cpk Analyzer',
+    desc: '拖入测试机导出的结果表，自动识别四种排布，计算 Cpk / Ca / Cp 与规格占用率，给出分析结论与直方图，并导出 Excel 报告。',
+  },
 ]
 
 const principles = [
@@ -118,7 +125,7 @@ export default function Home() {
             收进一个干净的工具集
           </h1>
           <p className="text-text-secondary text-base leading-relaxed mb-8 max-w-2xl">
-            面向电源、照明与光学工程的在线工具集：切相调压、电池续航、色容差、光谱提取、UGR 眩光、混色温与 MOS 损耗计算均可在此完成。
+            面向电源、照明与光学工程的在线工具集：切相调压、电池续航、色容差、光谱提取、UGR 眩光、混色温、MOS 损耗与 CPK 过程能力分析均可在此完成。
             计算类工具给出公式、假设与边界条件，结果可手工复核 —— 用于方案阶段快速定量，而不是替代实测。
           </p>
           <div className="flex flex-wrap gap-3">

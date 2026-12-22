@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import ThemeSwitcher from './ThemeSwitcher'
 import { Link, useLocation } from 'react-router-dom'
-import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend, ChevronDown, Wrench, Zap, Package } from 'lucide-react'
+import { Menu, X, LayoutGrid, Waves, BatteryCharging, Info, MessageSquare, House, Palette, ScanLine, Lightbulb, Calculator, Blend, ChevronDown, Wrench, Zap, Package, ChartColumn } from 'lucide-react'
 import BrandMark from './BrandMark'
 import { toolHref } from '../lib/toolLinks'
 
@@ -43,6 +43,7 @@ const toolGroup: NavGroup = {
     { href: toolHref('multi-function-lighting-calculator.html'), label: '照明计算', desc: '多功能照明计算器', icon: Calculator },
     { href: toolHref('mixed-color-temperature-calculator.html'), label: '混色温', desc: '混色与色容差', icon: Blend },
     { href: toolHref('mos-loss-calculator.html'), label: 'MOS 损耗', desc: '功率 MOSFET 损耗计算书', icon: Zap },
+    { href: toolHref('cpk-calculator.html'), label: 'CPK 分析', desc: '过程能力 Cpk 分析', icon: ChartColumn },
   ],
 }
 
