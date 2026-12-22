@@ -1,7 +1,18 @@
 import { Link } from 'react-router-dom'
-import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator, Blend, Zap } from 'lucide-react'
+import { Waves, BatteryCharging, ArrowRight, ArrowUpRight, ShieldCheck, FunctionSquare, Gauge, Cpu, Palette, ScanLine, Lightbulb, Calculator, Blend, Zap, Package } from 'lucide-react'
 import { toolHref } from '../lib/toolLinks'
 import ToolCard from '../components/ToolCard'
+
+// 2026-12-22：包装工程计算器在独立仓库 / 同域 /packaging/ 子路径上，不是本站 React 路由。
+// 用绝对 URL 以便 GitHub Pages 兜底站也能跳回正式域名；Hero CTA、快捷链接与计算工具卡共用这一份定义。
+const packagingTool = {
+  href: 'https://www.widget.power-knowledge.tech/packaging/',
+  icon: Package,
+  title: '包装工程计算器',
+  subtitle: 'Container Loading & Packaging Weight',
+  desc: '集装箱最优装载数量（含柜内突出结构、多种货物混装与打托方案）与彩盒 / 外箱重量计算，支持三维可视化与方案保存。',
+  tags: ['装柜优化', '包装重量', '三维排样'],
+}
 
 const tools = [
   {
@@ -20,6 +31,7 @@ const tools = [
     desc: '按电池、功耗、使用模式与充电参数四组输入，估算低功耗产品的综合续航与实际充电时间，并逐步展开中间量。',
     tags: ['电池选型', '待机功耗', 'CC/CV'],
   },
+  packagingTool,
 ]
 
 const standaloneTools = [
@@ -122,12 +134,20 @@ export default function Home() {
             >
               锂电池续航估算 <ArrowRight className="w-4 h-4" />
             </Link>
+            <a
+              href={packagingTool.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md bg-surface-elevated border border-border text-text-primary hover:border-primary-light font-medium text-sm transition-colors"
+            >
+              包装工程计算器 <ArrowRight className="w-4 h-4" />
+            </a>
           </div>
-          {/* Hero 文案列出 7 款工具，这里补齐全部独立工具入口，避免只有 2 个按钮自相矛盾。
-              次级链接不抢主 CTA 的视觉重量，外链统一开新窗口。 */}
+          {/* Hero 文案列出 7 款工具，这里补齐全部独立工具入口与同域包装计算器，
+              避免只有按钮自相矛盾。次级链接不抢主 CTA 的视觉重量，外链统一开新窗口。 */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-text-muted">
-            <span>独立工具：</span>
-            {standaloneTools.map((t) => (
+            <span>更多工具：</span>
+            {[...standaloneTools, packagingTool].map((t) => (
               <a
                 key={t.href}
                 href={t.href}
@@ -151,7 +171,7 @@ export default function Home() {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {tools.map((t) => (
-            <ToolCard key={t.to} {...t} />
+            <ToolCard key={t.title} {...t} />
           ))}
         </div>
       </section>
